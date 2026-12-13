@@ -209,6 +209,18 @@ body.lg .scard h3{font-size:26px}body.lg .scard .st{font-size:15px}
 .ovw{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow-x:auto;margin-bottom:12px}
 body.lg .ov{font-size:16px}body.lg .pill{font-size:14px}
 </style>
+<style>
+select{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;color:var(--ink)}
+.scan{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.sbtn{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:52px}
+.sbtn2{justify-content:center;cursor:pointer}
+.pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;opacity:0;transition:opacity .2s}
+.pbar.on{opacity:1}.pbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sts label{font-size:13px;color:var(--mute);display:grid;gap:4px}.sts input{color:var(--ink)}
+.gloss{background:var(--goldbg);border-radius:12px;padding:10px 12px}.gloss p{margin:0 0 6px;font-size:14px}.gloss p:last-child{margin:0}
+pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:10px;max-height:200px;overflow:auto}
+.injmsg{font-size:14px;color:var(--gold);margin:8px 0 0}
+</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
@@ -359,8 +371,9 @@ function sheet(){
 
   <section class="sec"><h2>Permanent injuries</h2>
     <div class="chips">${(s.inj||[]).map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="inj" data-i="${i}" data-sc="${sc}" aria-label="Remove">×</button></span>`).join('')||'<span class="mute">None yet</span>'}</div>
-    <form class="row" data-add="inj" data-sc="${sc}" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="e.g. Dismembered arm"><button class="big">Add</button></form>
-    <p class="mute" style="margin:8px 0 0">Change the attribute too if the injury gives a permanent penalty.</p>
+    <select class="injPick" data-sc="${sc}" style="margin-top:10px" aria-label="Add a permanent injury from the rulebook"><option value="">Add from the rulebook’s severe injury table…</option>${['Head','Arms','Body','Waist','Legs'].map(L=>`<optgroup label="${L}">${INJ.filter(r=>r[1]===L).map(r=>`<option value="${esc(r[0])}">${esc(r[0])} — ${esc(r[2])}</option>`).join('')}</optgroup>`).join('')}</select>
+    <form class="row" data-add="inj" data-sc="${sc}" style="margin-top:8px;flex-wrap:nowrap"><input placeholder="Or type another injury"><button class="big">Add</button></form>
+    ${S.injMsg?`<p class="injmsg">${esc(S.injMsg)}</p>`:'<p class="mute" style="margin:8px 0 0">Picking from the table applies its permanent stat changes for you.</p>'}
   </section>
 
   <section class="sec"><h2>Fighting arts <small>max 3</small></h2>
@@ -378,28 +391,224 @@ function sheet(){
   <button class="danger" id="del">${S.confirmDel?'Tap again to delete this survivor for good':'Delete survivor'}</button>`;
 }
 
+/* ---------- rulebook context (summarised from the core rulebook glossary & severe injury tables) ---------- */
+const GEAR_NAMES=['Cloth','Founding Stone','Bone Axe','Bone Blade','Bone Dagger','Bone Darts','Bone Pickaxe','Bone Sickle','Skull Helm','Bandages','Rawhide Boots','Rawhide Drum','Rawhide Gloves','Rawhide Headband','Rawhide Pants','Rawhide Vest','Rawhide Whip','Dried Acanthus','Fecal Salve','Lucky Charm','Monster Grease','Monster Tooth Necklace','Cat Eye Circlet','Cat Fang Knife','Cat Gut Bow','Claw Head Arrow','Frenzy Drink','King Spear','Lion Beast Katar','Lion Headdress','Lion Skin Cloak','White Lion Boots','White Lion Coat','White Lion Gauntlet','White Lion Helm','White Lion Skirt','Whisker Harp','Blood Sheath','Counterweighted Axe','Finger of God','Rainbow Katana','Scrap Sword','Skullcap Hammer','Whistling Mace','Zanbato','Hunter Whip','Leather Boots','Leather Bracers','Leather Cuirass','Leather Mask','Leather Skirt','Round Leather Shield','Beast Knuckle','Blue Charm','Bone Earrings','Boss Mehndi','Green Charm','Lance of Longinus','Red Charm','Screaming Bracers','Screaming Coat','Screaming Horns','Screaming Leg Warmers','Screaming Skirt','Almanac','Brain Mint','Bug Trap','Elder Earrings','First Aid Kit','Musk Bomb','Scavenger Kit','Speed Powder','Arc Bow','Bird Bread','Bloom Sphere','Crest Crown','Feather Mantle','Feather Shield','Hollow Sword','Hollowpoint Arrow','Hours Ring','Phoenix Faulds','Phoenix Gauntlet','Phoenix Greaves','Phoenix Helm','Phoenix Plackart','Sonic Tomahawk','Beacon Shield','Dragon Slayer','Lantern Cuirass','Lantern Dagger','Lantern Gauntlets','Lantern Glaive','Lantern Greaves','Lantern Helm','Lantern Mail','Lantern Sword','Perfect Slayer','Ring Whip','Butcher Cleaver','Forsaken Admirer\'s Ring','Steel Shield','Steel Sword','Twilight Sword','Thunder Maul','Adventure Sword','Muramasa','Regal Faulds','Regal Gauntlet','Regal Greaves','Regal Helm','Regal Plackart','Fist & Tooth'];
+const KWS=['weapon','melee','ranged','armor','item','set','bone','leather','rawhide','metal','fur','feather','herb','balm','jewelry','tool','instrument','arrow','ammunition','consumable','fragile','flammable','noisy','stinky','soluble','other','finesse','heavy','two-handed','axe','sword','dagger','spear','club','bow','whip','katana','katar','shield','grand','scythe','fist & tooth','thrown','iron','gormskin','scale','silk','stone','organ','hide','lantern','pickaxe','sickle','mask','charm','amulet','accessory','gloves','boots'];
+const GLOSS={
+'Accessory':'Worn on top of armor at a hit location. The card says which location it covers.',
+'Affinity Bonus':'Switches on when your gear grid shows the listed coloured affinities. Each bonus only counts once.',
+'Ammo - Bow':'Only usable with a bow in your gear grid, and uses that bow’s range.',
+'Block':'Spend an activation to ignore that many hits the next time you are attacked (until your next act). Once per attack.',
+'Charge':'Spend move and activation to go as far as possible in one straight line, then attack with a melee weapon if in range, adding the spaces moved to your strength for that attack.',
+'Cumbersome':'Using it costs both your move and your activation.',
+'Cursed':'Can never leave the gear grid. If the survivor dies, archive it.',
+'Deadly':'+1 luck while attacking with it, so critical wounds are more likely.',
+'Devastating':'Each wound it causes adds that many extra wounds.',
+'Early Iron':'If any attack die shows a 1, the attack is cancelled.',
+'Frail':'Breaks if you try to wound a super-dense location with it; archive it after that attack.',
+'Paired':'Two copies with the same name act as one weapon: add the second one’s speed when attacking with the first.',
+'Pounce':'Spend move and activation to move 3 spaces straight ahead and attack with a melee weapon at extra strength.',
+'Provoke':'When you wound with it, take the priority target token.',
+'Range':'Attack from up to that many spaces away, as long as no obstacle blocks the view.',
+'Reach':'Attack from up to that many spaces away instead of only when adjacent.',
+'Savage':'After the first critical wound in an attack, cause 1 more wound (not on impervious locations).',
+'Selfish':'Can’t share a gear grid with any gear that has the “other” keyword.',
+'Sentient':'Only an insane survivor can use it.',
+'Sharp':'Add 1d10 to strength on each wound attempt. That die is not a wound roll and can’t crit.',
+'Slam':'Make a full straight-line move; if you go 4+ spaces and end next to the monster, it takes knockback 1 and −1 toughness until the round ends.',
+'Slow':'Attack speed is always 1, with no speed bonuses.',
+'Undeathable':'If the survivor dies, roll 1d10: on 6+ they live.',
+'Unique':'The settlement can only own one copy.',
+'Unshakable':'When you draw a trap, roll 1d10: on 6+ ignore it, discard it and reshuffle the hit location deck.',
+'Unstoppable':'Wound with a plain 1d10 roll instead (6+ wounds); no critical wounds.',
+'Unwieldy':'Each attack die showing 1 deals 1 damage to you at a random location; the attack carries on.',
+'Two-handed':'Needs both hands; some gear and injuries stop two-handed weapons being used.',
+'Melee':'Attack from a space next to the monster (Reach weapons excepted).',
+'Ranged':'Lets you attack from a distance, like a bow or darts.',
+'Consumable':'Can be eaten or used up by survivors.',
+'Ammunition':'Ammo for another weapon.',
+'Set':'Part of an armor set.'};
+const RULE_RE=new RegExp('\\b('+Object.keys(GLOSS).filter(k=>!['Melee','Ranged','Consumable','Ammunition','Set','Two-handed'].includes(k)).map(k=>k.replace(/[-]/g,'\\-').replace(/ /g,'\\s*')).join('|')+')\\b\\s*(\\d+)?','gi');
+// Permanent severe injuries: [name, location, short effect, stat changes, flags]
+const INJ=[
+['Intracranial hemorrhage','Head','Can no longer use or gain survival',{},{noSpend:true}],
+['Deaf','Head','−1 evasion',{eva:-1}],
+['Blind','Head','−1 accuracy (two Blind: −4 total and retires)',{acc:-1}],
+['Shattered jaw','Head','Can’t consume or encourage',{},{sa:'Encourage'}],
+['Dismembered arm','Arms','No two-handed weapons (two: no weapons at all)',{}],
+['Ruptured muscle','Arms','Can no longer use fighting arts',{},{noFA:true}],
+['Contracture','Arms','−1 accuracy',{acc:-1}],
+['Broken arm','Arms','−1 accuracy, −1 strength',{acc:-1,str:-1}],
+['Gaping chest wound','Body','−1 strength',{str:-1}],
+['Destroyed back','Body','−2 movement; can’t use gear with 2+ strength',{mov:-2}],
+['Broken rib','Body','−1 speed',{spd:-1}],
+['Intestinal prolapse','Waist','Can’t equip waist gear',{}],
+['Warped pelvis','Waist','−1 luck',{luck:-1}],
+['Destroyed genitals','Waist','Can’t be nominated for Intimacy',{}],
+['Broken hip','Waist','Can’t dodge; −1 movement',{mov:-1},{sa:'Dodge'}],
+['Dismembered leg','Legs','−2 movement, can’t dash (two: retires)',{mov:-2},{sa:'Dash'}],
+['Hamstrung','Legs','Can no longer use fighting arts or abilities',{},{noFA:true}],
+['Broken leg','Legs','−1 movement',{mov:-1}]];
+const INJMAP=Object.fromEntries(INJ.map(r=>[r[0].toLowerCase(),r]));
+const SLABEL={mov:'movement',acc:'accuracy',str:'strength',eva:'evasion',luck:'luck',spd:'speed'};
+const effTxt=ch=>Object.entries(ch).map(([k,v])=>`${v>0?'+':'−'}${Math.abs(v)} ${SLABEL[k]}`).join(', ');
+
+/* ---------- on-device card reader ---------- */
+let ocrW=null,ocrP=null;
+const OCR_BASE=location.protocol==='file:'?null:new URL('ocr/',location.href).href;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.append(s)})}
+async function getOCR(prog){
+  if(ocrW)return ocrW;
+  if(ocrP)return ocrP;
+  ocrP=(async()=>{
+    const cdn='https://cdn.jsdelivr.net/npm/';
+    const local=OCR_BASE;
+    let opts;
+    try{if(!local)throw 0;await loadScript(local+'tesseract.min.js');opts={workerPath:local+'worker.min.js',corePath:local+'core',langPath:local+'lang',workerBlobURL:false}}
+    catch(e){await loadScript(cdn+'tesseract.js@7.0.0/dist/tesseract.min.js');opts={}}
+    let w;
+    try{w=await Tesseract.createWorker('eng',1,{...opts,cacheMethod:'none',logger:m=>prog(m)})}
+    catch(e){if(opts.workerPath){w=await Tesseract.createWorker('eng',1,{cacheMethod:'none',logger:m=>prog(m)})}else throw e}
+    await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
+    ocrW=w;return w;
+  })();
+  try{return await ocrP}catch(e){ocrP=null;throw e}
+}
+async function prep(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const sc=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);
+    const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){let g=.3*p[i]+.59*p[i+1]+.11*p[i+2];g=Math.max(0,Math.min(255,(g-128)*1.35+128));p[i]=p[i+1]=p[i+2]=g}
+    x.putImageData(d,0,0);return c;
+  }finally{URL.revokeObjectURL(url)}
+}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let r=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=r[0];r[0]=i;for(let j=1;j<=n;j++){const t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return r[n]}
+const norm=s=>s.toLowerCase().replace(/[^a-z&]/g,'');
+function darkBoxes(c){
+  const S2=Math.min(1,360/Math.max(c.width,c.height)),W=Math.round(c.width*S2),H=Math.round(c.height*S2);
+  const t=document.createElement('canvas');t.width=W;t.height=H;const x=t.getContext('2d');x.drawImage(c,0,0,W,H);const p=x.getImageData(0,0,W,H).data;
+  const dark=new Uint8Array(W*H);for(let i=0;i<W*H;i++)dark[i]=p[i*4]<90?1:0;
+  const seen=new Uint8Array(W*H),out=[];
+  for(let i=0;i<W*H;i++){if(!dark[i]||seen[i])continue;let q=[i],x0=W,y0=H,x1=0,y1=0,n=0,edge=false;seen[i]=1;
+    while(q.length){const j=q.pop(),xx=j%W,yy=(j/W)|0;n++;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(xx===0||yy===0||xx===W-1||yy===H-1)edge=true;
+      for(const k of [j-1,j+1,j-W,j+W])if(k>=0&&k<W*H&&dark[k]&&!seen[k]&&Math.abs(k%W-xx)<=1){seen[k]=1;q.push(k)}}
+    const w=x1-x0+1,h=y1-y0+1;
+    if(!edge&&w>=W*.04&&w<=W*.28&&h>=W*.04&&h<=H*.5&&n/(w*h)>.55){const ix=w*.12,iy=h*.12;out.push({x:Math.round((x0+ix)/S2),y:Math.round((y0+iy)/S2),w:Math.round((w-2*ix)/S2),h:Math.round((h-2*iy)/S2)})}
+  }
+  return out.sort((a,b)=>a.y-b.y||a.x-b.x).slice(0,6);
+}
+function statsFrom(t,out){
+  const toks=t.split(/\s+/).map(x=>x.replace(/[^0-9+]/g,'')).filter(x=>/^(10|[0-9])\+?$/.test(x));
+  const ai=toks.findIndex(x=>/\+$/.test(x));
+  if(out.t==='armor'||(!out.t&&ai<0)){if(!out.arm&&toks[0])out.arm=toks[0].replace('+','');return}
+  if(ai>=0){if(!out.acc)out.acc=toks[ai];if(!out.spd&&toks[ai-1]&&!/\+/.test(toks[ai-1]))out.spd=toks[ai-1];if(!out.str&&toks[ai+1]&&!/\+/.test(toks[ai+1]))out.str=toks[ai+1];if(!out.t)out.t='weapon'}
+}
+function parseCard(text){
+  const lines=text.split('\n').map(l=>l.replace(/[|_~=«»“”"`]/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>1);
+  const out={n:'',t:'',spd:'',acc:'',str:'',arm:'',kw:'',rules:'',raw:lines.join('\n')};
+  // name: best fuzzy match against known gear names (single lines and joined pairs)
+  let best={s:0,n:''};
+  const cands=[];lines.slice(0,10).forEach((l,i)=>{cands.push(l);if(lines[i+1])cands.push(l+' '+lines[i+1])});
+  for(const c of cands){const a=norm(c);if(a.length<3)continue;for(const g of GEAR_NAMES){const b=norm(g);const s=1-lev(a,b)/Math.max(a.length,b.length);if(s>best.s)best={s,n:g}}}
+  if(best.s>=.7)out.n=best.n;
+  else{const l=lines.slice(0,6).find(l=>/^[A-Za-z][A-Za-z '&-]{2,30}$/.test(l)&&(l.match(/[A-Za-z]/g)||[]).length>=4);if(l)out.n=l.replace(/\b\w/g,c=>c.toUpperCase())}
+  // keywords: the line whose comma-separated words are mostly known keywords
+  let kwLine=-1,kwBest=0;
+  lines.forEach((l,i)=>{const t=l.toLowerCase().split(/[,.]/).map(s=>s.trim()).filter(Boolean);if(t.length<2)return;const hit=t.filter(w=>KWS.includes(w)||KWS.some(k=>lev(w,k)<=1&&k.length>4)).length;const r=hit/t.length;if(hit>=2&&r>kwBest){kwBest=r;kwLine=i}});
+  if(kwLine>=0){out.kw=lines[kwLine].toLowerCase().split(/[,.]/).map(s=>s.trim()).filter(Boolean).map(w=>KWS.find(k=>k===w)||KWS.find(k=>lev(w,k)<=1&&k.length>4)||w).join(', ')}
+  const kw=out.kw;
+  out.t=/\bweapon\b/.test(kw)?'weapon':/\barmor\b/.test(kw)?'armor':kw?'item':'';
+  // stats
+  const accM=text.match(/\b(10|[2-9])\s?\+/);if(accM)out.acc=accM[1]+'+';
+  const solo=lines.filter(l=>/^[^A-Za-z]{0,3}\d{1,2}[^A-Za-z0-9]{0,3}$/.test(l)&&!/\+/.test(l)).map(l=>l.match(/\d{1,2}/)[0]);
+  if(out.t==='weapon'){if(solo[0])out.spd=solo[0];if(solo[1])out.str=solo[1]}
+  else if(out.t==='armor'&&solo[0])out.arm=solo[0];
+  // special rules from the glossary
+  const found=new Map();let m;RULE_RE.lastIndex=0;
+  while((m=RULE_RE.exec(text))){const key=Object.keys(GLOSS).find(k=>norm(k)===norm(m[1]))||m[1];if(!found.has(key))found.set(key,m[2]||'')}
+  out.rules=[...found].map(([k,v])=>k+(v&&['Block','Reach','Range','Devastating'].includes(k)?' '+v:'')).join(', ');
+  // remaining body text into notes
+  const body=lines.filter((l,i)=>i>kwLine&&l.split(' ').length>=4).join(' ');
+  out.note=body.slice(0,400);
+  return out;
+}
+
 /* ---------- gear ---------- */
+const gstat=g=>g.t==='weapon'?`${g.spd||'–'} · ${g.acc||'–'} · ${g.str||'–'}`:g.t==='armor'&&g.arm!==''&&g.arm!=null?`Armor ${g.arm}`:'';
 function gearGrid(s,sc,ro){
   return `<div class="grid">${s.gear.map((g,i)=>{
     const a=g.aff||[],st=['top','right','bottom','left'].map((side,j)=>a[j]?`border-${side}-color:${({red:'#e0483e',green:'#4fb35a',blue:'#3d7be0'})[a[j]]}`:'').filter(Boolean).join(';');
-    return `<button class="g${g.n?'':' empty'}" ${ro?'':`data-gear="${i}" data-sc="${sc}"`} style="${st}">${g.n?`<span>${esc(g.n)}${g.note?`<small>${esc(g.note)}</small>`:''}</span>`:'G'}</button>`}).join('')}</div>`;
+    const sub=gstat(g)||g.rules||g.note||'';
+    return `<button class="g${g.n?'':' empty'}" ${ro?'':`data-gear="${i}" data-sc="${sc}"`} style="${st}">${g.n?`<span>${esc(g.n)}${sub?`<small>${esc(sub)}</small>`:''}</span>`:'G'}</button>`}).join('')}</div>`;
 }
+const defs=g=>{const terms=[...(g.rules||'').split(','),...(g.kw||'').split(',')].map(x=>x.trim().replace(/\s*\d+$/,'')).filter(Boolean);const seen=new Set();return terms.map(t=>Object.keys(GLOSS).find(k=>norm(k)===norm(t))).filter(k=>k&&!seen.has(k)&&seen.add(k))};
 function gearModal(){
   const s=S.surv[S.open],i=S.gearI;if(!s||i==null){$('#modal').className='';return}
-  const g=s.gear[i],sc=S.open;
+  const g=s.gear[i],sc=S.open,p='gear.'+i+'.',sm=S.scan||{};
+  const d=defs(g);
   $('#mpane').innerHTML=`<div class="row between"><h2>Slot ${i+1}</h2><button class="back" data-close>Done</button></div>
-  <div class="lines">${inp(sc,'gear.'+i+'.n',g.n,'Gear card name')}${inp(sc,'gear.'+i+'.note',g.note,'Keywords, stats, notes',true)}</div>
+  <div class="scan"><label class="big sbtn">Scan gear card<input type="file" accept="image/*" capture="environment" class="scanIn" hidden></label><label class="chip sbtn2">Choose photo<input type="file" accept="image/*" class="scanIn" hidden></label></div>
+  <div class="pbar${sm.busy?' on':''}"><i style="width:${Math.round((sm.p||0)*100)}%"></i></div>
+  <p class="mute" id="scanMsg" aria-live="polite" style="margin:6px 0 10px">${esc(sm.msg||'Lay the card flat in good light and fill the frame with it. Everything is read on this device.')}</p>
+  <div class="lines">${inp(sc,p+'n',g.n,'Gear card name')}
+  <div class="chips">${[['weapon','Weapon'],['armor','Armor'],['item','Item']].map(([k,l])=>`<button class="chip${g.t===k?' on':''}" data-gt="${k}">${l}</button>`).join('')}</div>
+  ${g.t==='weapon'?`<div class="sts"><label>Speed${inp(sc,p+'spd',g.spd||'','3')}</label><label>Accuracy${inp(sc,p+'acc',g.acc||'','7+')}</label><label>Strength${inp(sc,p+'str',g.str||'','1')}</label></div>`:g.t==='armor'?`<div class="sts"><label>Armor${inp(sc,p+'arm',g.arm||'','1')}</label></div>`:''}
+  ${inp(sc,p+'kw',g.kw||'','Keywords, e.g. weapon, melee, whip')}
+  ${inp(sc,p+'rules',g.rules||'','Special rules, e.g. Provoke, Block 1')}
+  ${d.length?`<div class="gloss">${d.map(k=>`<p><b>${esc(k)}:</b> ${esc(GLOSS[k])}</p>`).join('')}</div>`:''}
+  ${inp(sc,p+'note',g.note,'Other card text and notes',true)}</div>
+  ${sm.raw?`<details><summary>What the scanner read</summary><pre class="raw"></pre></details>`:''}
   <p class="mute" style="margin:12px 0 0">Affinities on each edge</p>
-  ${SIDES.map((n,j)=>`<div class="affr"><span>${n}</span><div class="chips">${AFF.map(c=>`<button class="chip${(g.aff[j]||'')===c?' on':''}" data-aff="${j}" data-v="${c}"><span class="dot${c?' a-'+c:''}"></span>${c||'None'}</button>`).join('')}</div></div>`).join('')}
+  ${SIDES.map((n,j)=>`<div class="affr"><span>${n}</span><div class="chips">${AFF.map(c=>`<button class="chip${((g.aff||[])[j]||'')===c?' on':''}" data-aff="${j}" data-v="${c}"><span class="dot${c?' a-'+c:''}"></span>${c||'None'}</button>`).join('')}</div></div>`).join('')}
   <div class="row between" style="margin-top:16px"><button class="danger" data-clear>Clear slot</button><button class="big" data-close>Done</button></div>`;
+  const pre=$('#mpane .raw');if(pre)pre.textContent=sm.raw;
   $('#modal').className='on';
 }
+function setScan(msg,p,busy){S.scan={...(S.scan||{}),msg,p,busy};const m=$('#scanMsg');if(m)m.textContent=msg;const b=$('#mpane .pbar');if(b){b.classList.toggle('on',!!busy);b.firstElementChild.style.width=Math.round((p||0)*100)+'%'}}
+const STEP={'loading tesseract core':'Loading the card reader…','initializing tesseract':'Starting the card reader…','loading language traineddata':'Loading English text data…','initializing api':'Almost ready…','recognizing text':'Reading the card…'};
+async function doScan(file){
+  const id=S.open,i=S.gearI,s=S.surv[id];if(!s||i==null||!file)return;
+  S.scan={};setScan('Preparing photo…',.05,true);
+  try{
+    const c=await prep(file);
+    const w=await getOCR(m=>{if(m&&STEP[m.status])setScan(STEP[m.status],m.status==='recognizing text'?.5+.5*(m.progress||0):.1+.4*(m.progress||0),true)});
+    setScan('Reading the card…',.5,true);
+    const {data}=await w.recognize(c);
+    const r=parseCard(data.text||'');
+    if((r.t==='weapon'&&!(r.spd&&r.acc&&r.str))||(r.t==='armor'&&!r.arm)||!r.t){
+      setScan('Reading the stat boxes…',.85,true);
+      const boxes=darkBoxes(c);let r2='';
+      await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789+'});
+      for(const bx of boxes){const k2=Math.max(1,120/bx.h),bw=Math.round(bx.w*k2),bh=Math.round(bx.h*k2),cv=document.createElement('canvas'),pad=Math.round(bh*.3);cv.width=bw+pad*2;cv.height=bh+pad*2;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(c,bx.x,bx.y,bx.w,bx.h,pad,pad,bw,bh);
+        const d=x.getImageData(0,0,cv.width,cv.height),q=d.data;for(let k=0;k<q.length;k+=4){const inb=(k/4%cv.width>=pad&&k/4%cv.width<pad+bw&&Math.floor(k/4/cv.width)>=pad&&Math.floor(k/4/cv.width)<pad+bh);if(inb){q[k]=q[k+1]=q[k+2]=255-q[k]}}x.putImageData(d,0,0);
+        r2+=' '+((await w.recognize(cv)).data.text||'').trim()}
+      await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+      statsFrom(r2,r);r.raw+='\n— stat boxes —\n'+r2.trim();
+    }
+    const g=s.gear[i];
+    for(const k of ['n','t','spd','acc','str','arm','kw','rules'])if(r[k])g[k]=r[k];
+    if(r.note&&!g.note)g.note=r.note;
+    save(id);
+    S.scan={raw:r.raw};
+    setScan(r.n?`Read “${r.n}”. Check the fields below and fix anything the camera got wrong.`:'Couldn’t read the card name. Try again closer, flat and well lit, or type it in.',1,false);
+    gearModal();render(true);
+  }catch(e){setScan('The card reader couldn’t start or read the photo. Check you’re online for the first scan, then try again.',0,false)}
+}
+$('#modal').addEventListener('change',e=>{
+  if(e.target.classList.contains('scanIn')){const f=e.target.files[0];e.target.value='';doScan(f);return}
+  if(e.target.dataset.k&&/\.rules$|\.kw$/.test(e.target.dataset.k))gearModal();
+});
 $('#modal').addEventListener('click',e=>{
-  if(e.target.id==='modal'){S.gearI=null;$('#modal').className='';return render(true)}
+  if(e.target.id==='modal'){S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
   const b=e.target.closest('button');if(!b)return;
   const s=S.surv[S.open],g=s?.gear[S.gearI];if(!g)return;
-  if(b.hasAttribute('data-close')){S.gearI=null;$('#modal').className='';return render(true)}
-  if(b.hasAttribute('data-clear')){s.gear[S.gearI]={n:'',note:'',aff:['','','','']};save(S.open);return gearModal()}
+  if(b.hasAttribute('data-close')){S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
+  if(b.hasAttribute('data-clear')){s.gear[S.gearI]={n:'',note:'',aff:['','','','']};S.scan=null;save(S.open);return gearModal()}
+  if(b.dataset.gt){g.t=g.t===b.dataset.gt?'':b.dataset.gt;save(S.open);return gearModal()}
   if(b.dataset.aff){g.aff=g.aff||['','','',''];g.aff[+b.dataset.aff]=b.dataset.v;save(S.open);gearModal()}
 });
 $('#modal').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const o=target(el.dataset.sc);if(!o)return;setP(o,k,el.value);save(el.dataset.sc)});
@@ -571,7 +780,7 @@ function printable(){
   <table><tr><th>Location</th><th>Armor</th><th>Light</th><th>Heavy</th></tr>${PARTS.map(([k,l,h])=>`<tr><td>${l}</td><td>${s[k].a}</td><td>${h?yn(s[k].l):''}</td><td>${yn(s[k].h)}</td></tr>`).join('')}</table>
   <p><b>Weapon proficiency:</b> ${e(s.wpType||'—')} ${bx(9,s.wp,[3,9])}</p>
   <p><b>Courage</b> ${bx(9,s.courage,[3,9])} ${e((COUR.find(c=>c[0]===s.cAb)||[,''])[1])} &nbsp; <b>Understanding</b> ${bx(9,s.und,[3,9])} ${e((UND.find(c=>c[0]===s.uAb)||[,''])[1])}</p>
-  <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${g.note?`<small>${e(g.note)}</small>`:''}</div>`).join('')}</div>
+  <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${gstat(g)?`<small>${e(gstat(g))}</small>`:''}${g.rules?`<small>${e(g.rules)}</small>`:''}</div>`).join('')}</div>
   <p><b>Permanent injuries:</b> ${e((s.inj||[]).join(', ')||'—')}</p>
   <p><b>Fighting arts:</b> ${e(s.fa.filter(Boolean).join(', ')||'—')}${s.noFA?' (cannot use)':''}</p>
   <p><b>Disorders:</b> ${e(s.dis.filter(Boolean).join(', ')||'—')}</p>
@@ -662,11 +871,13 @@ $('#app').addEventListener('click',e=>{
     return render(true);
   }
   if(d.pick)return change(sc,o=>setP(o,d.pick,getP(o,d.pick)===d.v?'':d.v));
+  if(d.rm==='inj'&&sc){const o=S.surv[sc],name=(o.inj||[])[+d.i],r=name&&INJMAP[name.toLowerCase()];
+    if(r){for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)-v;S.injMsg=Object.keys(r[3]).length?`Removed ${name} and undid ${effTxt(r[3])}.`:`Removed ${name}. Re-tick anything it switched off.`}else S.injMsg='';}
   if(d.rm){e.preventDefault();return change(sc||'set',o=>{o[d.rm]=o[d.rm]||[];o[d.rm].splice(+d.i,1)})}
   if(d.lv){S.listView=d.lv;try{localStorage.setItem('kdm-list',d.lv)}catch(e){}return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
   if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
-  if(d.open){S.open=d.open;S.confirmDel=false;render(true);scrollTo(0,0);return}
+  if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';render(true);scrollTo(0,0);return}
   if(b.id==='back'){S.open=null;render(true);scrollTo(0,0);return}
   if(b.id==='newSurv'){const id=uid();S.surv[id]=defSurv();S.open=id;save(id);render(true);scrollTo(0,0);setTimeout(()=>$('[data-k="name"]')?.focus(),50);return}
   if(b.id==='del'){
@@ -681,6 +892,12 @@ $('#app').addEventListener('input',e=>{
   const o=target(el.dataset.sc);if(!o)return;
   setP(o,k,el.value);save(el.dataset.sc);
   if(k==='name')$('#hdr').textContent=el.value||(el.dataset.sc==='set'?'Settlement':'Unnamed survivor');
+});
+$('#app').addEventListener('change',e=>{
+  const el=e.target;if(!el.classList.contains('injPick')||!el.value)return;
+  const r=INJMAP[el.value.toLowerCase()],sc=el.dataset.sc;if(!r)return;
+  change(sc,o=>{o.inj=o.inj||[];o.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)+v;const f=r[4]||{};if(f.noSpend)o.noSpend=true;if(f.noFA)o.noFA=true;if(f.sa)o.sa[f.sa]=false;
+    S.injMsg=Object.keys(r[3]).length?`Added ${r[0]} and applied ${effTxt(r[3])}.${r[4]?' Also: '+r[2].split(';').slice(1).join(';').trim():''}`.replace(/ Also: $/,''):`Added ${r[0]}: ${r[2]}.`});
 });
 $('#app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,i=f.querySelector('input'),v=i.value.trim();if(!v)return;
