@@ -74,7 +74,7 @@ main{max-width:720px;margin:0 auto;padding:16px 14px calc(env(safe-area-inset-bo
 <main id="app"><noscript><section class="sec"><h2>Open this in Safari</h2><p>This preview doesn’t run the tracker. Open the file in a full web browser such as Safari or Chrome, then use Share › Add to Home Screen to keep it as an app.</p></section></noscript><p class="mute" id="ld">Loading…</p></main>
 
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#0d0d0c;display:grid;grid-template-columns:1fr 1fr 1fr;padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);gap:8px;z-index:5}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#0d0d0c;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);gap:8px;z-index:5}
 nav.tabs button{color:#a9a59b;min-height:52px;border-radius:12px;font:600 15px Inter,sans-serif}
 nav.tabs button.on{background:#232320;color:#ffd66b}
 .slist{display:grid;gap:10px}
@@ -248,8 +248,9 @@ pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;bo
 .sachips{display:flex;flex-wrap:wrap;gap:4px}.sachips span{border:1px solid var(--gold);border-radius:999px;padding:2px 8px;font-size:12px}.sachips span.off{opacity:.35;border-color:var(--line)}
 @media(min-width:960px){.disp{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
-<div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist><datalist id="dlInn"></datalist></div>
+<style>.rg{font:600 13px Inter,sans-serif;color:var(--mute);margin:12px 0 4px}.rrow,.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.rd{font-size:12px;margin-top:2px}.cr summary{min-height:44px}.cr summary .mute{font-weight:400;margin-left:6px}.ok{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;max-width:150px;text-align:center}.ok.yes{background:#dff3e3;color:#1d6b2f}.ok.no{background:var(--bg);color:var(--mute)}.ok.unk{color:var(--mute)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ok.yes{background:#173d22;color:#9fe0ae}}:root[data-theme=dark] .ok.yes{background:#173d22;color:#9fe0ae}nav.tabs button{font-size:14px}</style>
+<nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-st">Storage</button><button id="t-set">Settlement</button></nav>
+<div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist><datalist id="dlInn"></datalist><datalist id="dlRes"></datalist></div>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
 <script>
@@ -271,7 +272,7 @@ const PARTS=[['head','Head',false],['arms','Arms',true],['body','Body',true],['w
 const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or intimidate."],['prepared','Prepared','Add Hunt XP to your roll when determining a straggler.'],['matchmaker','Matchmaker','Spend 1 endeavor to trigger Intimacy story event.']];
 const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
 
-const defSet=()=>({name:'',limit:1,limitX:0,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
+const defSet=()=>({name:'',limit:1,limitX:0,res:{},deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
 const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
 const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'monster',first:'monster',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
@@ -572,11 +573,11 @@ function parseCard(text){
 }
 
 /* ---------- card list (from KDM Manager's open data) ---------- */
-let CARDS=null;const CIX={gear:new Map(),fa:new Map(),dis:new Map(),ai:new Map(),inn:new Map()};
+let CARDS=null;const CIX={gear:new Map(),fa:new Map(),dis:new Map(),ai:new Map(),inn:new Map(),res:new Map()};
 const ckey=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
-function indexCards(d){CARDS=d;for(const k of ['gear','fa','dis','ai','inn']){CIX[k].clear();for(const c of d[k]||[])CIX[k].set(ckey(c.n),c)}
+function indexCards(d){CARDS=d;for(const k of ['gear','fa','dis','ai','inn','res']){CIX[k].clear();for(const c of d[k]||[])CIX[k].set(ckey(c.n),c)}
   const fill=(id,arr)=>{const el=document.getElementById(id);if(el)el.innerHTML=arr.map(c=>`<option value="${esc(c.n)}"></option>`).join('')};
-  fill('dlGear',d.gear);fill('dlFA',d.fa);fill('dlDis',d.dis);fill('dlAI',d.ai);fill('dlInn',(d.inn||[]).filter(c=>!PRINC.some(p=>p[2]===c.n||p[3]===c.n)));render();}
+  fill('dlGear',d.gear);fill('dlFA',d.fa);fill('dlDis',d.dis);fill('dlAI',d.ai);fill('dlRes',d.res||[]);fill('dlInn',(d.inn||[]).filter(c=>!PRINC.some(p=>p[2]===c.n||p[3]===c.n)));render();}
 async function loadCards(){
   try{const r=await fetch('cards.json');if(r.ok){indexCards(await r.json());return}}catch(e){}
   const el=document.getElementById('cardsData');if(el){try{indexCards(JSON.parse(el.textContent))}catch(e){}}
@@ -831,6 +832,50 @@ function showdown(){
   </section>`;
 }
 
+/* ---------- storage ---------- */
+const resInfo=n=>CIX.res.get(ckey(n));
+function kwTotals(pool){const t={};for(const [n,c] of Object.entries(pool)){if(c<=0)continue;for(const k of (resInfo(n)?.kw||[]))t[k]=(t[k]||0)+c}return t}
+function afford(rc){
+  const need=[],t=S.set,pool={...(t.res||{})};
+  for(const i of rc.inn||[])if(!(t.innov||[]).some(x=>ckey(x)===ckey(i)))need.push(i+' (innovation)');
+  for(const [n,c] of Object.entries(rc.res||{})){const k=Object.keys(pool).find(x=>ckey(x)===ckey(n));const h=k?pool[k]:0;if(h<c)need.push(`${c-h} × ${n}`);if(k)pool[k]=Math.max(0,h-c)}
+  const types=Object.entries(rc.ty||{}).sort((a,b)=>(kwTotals(pool)[a[0]]||0)-(kwTotals(pool)[b[0]]||0));
+  for(const [ty,c] of types){let left=c;const cands=Object.keys(pool).filter(n=>pool[n]>0&&(resInfo(n)?.kw||[]).includes(ty)).sort((a,b)=>(resInfo(a).kw.length)-(resInfo(b).kw.length));
+    for(const n of cands){const use=Math.min(pool[n],left);pool[n]-=use;left-=use;if(!left)break}if(left)need.push(`${left} ${ty}`)}
+  return need;
+}
+const costTxt=rc=>[...Object.entries(rc.res||{}).map(([n,c])=>`${c} × ${n}`),...Object.entries(rc.ty||{}).map(([k,c])=>`${c} ${k}`),...Object.entries(rc.gear||{}).map(([n,c])=>`${c} × ${n} (gear)`),...(rc.inn||[]).map(i=>`needs ${i}`)].join(', ')+(rc.note?` · ${rc.note}`:'');
+function storage(){
+  const t=S.set,sc='set',res=t.res||{},entries=Object.entries(res).filter(([,c])=>c>0);
+  const tot=kwTotals(res),groups={};
+  for(const [n,c] of entries){const i=resInfo(n);const g=i?i.ty:'Other';(groups[g]=groups[g]||[]).push([n,c,i])}
+  const order=['Basic',...QUARRIES,...(t.customQ||[]),'Strange','Vermin'];
+  const gk=Object.keys(groups).sort((a,b)=>((order.indexOf(a)+1)||99)-((order.indexOf(b)+1)||99)||a.localeCompare(b));
+  const basics=(CARDS?.res||[]).filter(r=>r.ty==='Basic'&&r.x==='Core').map(r=>r.n);
+  const qres=(CARDS?.res||[]).filter(r=>[...QUARRIES.filter(q=>t.quarries[q]),...(t.customQ||[])].some(q=>ckey(q)===ckey(r.ty))).map(r=>r.n);
+  const built=[...LOCS.filter(l=>t.locs[l]),...(t.customLocs||[])];
+  const craft=built.map(l=>{const gs=(CARDS?.gear||[]).filter(g=>g.at&&ckey(g.at)===ckey(l));return [l,gs]}).filter(([,gs])=>gs.length);
+  return `<section class="sec"><h2>Resources <small>${entries.reduce((a,[,c])=>a+c,0)} in storage</small></h2>
+    <div class="chips" style="margin-bottom:10px">${['bone','hide','organ','consumable','iron','scrap','vermin'].filter(k=>tot[k]||['bone','hide','organ'].includes(k)).map(k=>`<span class="pill" style="font-size:13px;padding:4px 10px"><b>${tot[k]||0}</b> ${k}</span>`).join('')}</div>
+    ${gk.length?gk.map(g=>`<h3 class="rg">${esc(g)}</h3>${groups[g].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,c,i])=>`<div class="rrow"><div><b>${esc(n)}</b>${i?`<span class="mute"> ${esc(i.kw.join(', '))}</span>`:''}${i&&i.d?`<div class="mute rd">${esc(i.d)}</div>`:''}</div><div class="step"><button data-rs="${esc(n)}" data-d="-1" aria-label="Use one ${esc(n)}">−</button><output>${c}</output><button data-rs="${esc(n)}" data-d="1" aria-label="Add one ${esc(n)}">+</button></div></div>`).join('')}`).join(''):'<p class="mute" style="margin:0">Storage is empty. Add what you brought back from the hunt.</p>'}
+    <form class="row" id="resAdd" style="margin-top:12px;flex-wrap:nowrap"><input list="dlRes" placeholder="Add a resource — type to search"><button class="big">Add</button></form>
+    ${basics.length?`<p class="mute" style="margin:10px 0 4px">Quick add</p><div class="chips">${[...basics,...qres].map(n=>`<button class="chip" data-rs="${esc(n)}" data-d="1">+ ${esc(n)}</button>`).join('')}</div>`:''}
+  </section>
+  <section class="sec"><h2>Innovations <small>${t.innov.length}</small></h2>
+    <div class="chips">${t.innov.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="innov" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
+    <form class="row" data-add="innov" style="margin-top:10px;flex-wrap:nowrap"><input list="dlInn" placeholder="Add innovation or weapon mastery"><button class="big">Add</button></form>
+    ${t.innov.map(n=>CIX.inn.get(ckey(n))).filter(c=>c&&(c.sl||c.sa||c.d)).map(c=>`<p class="fal" style="margin-top:6px"><b>${esc(c.n)}:</b> <span class="mute">${[c.sl?`+${c.sl} survival limit`:'',c.sa?`all survivors can ${c.sa}`:'',c.d||''].filter(Boolean).map(esc).join(' · ')}</span></p>`).join('')}
+  </section>
+
+  <section class="sec"><h2>Settlement locations <small>tap to mark built</small></h2>
+    <div class="chips">${LOCS.map(l=>`<button class="chip${t.locs[l]?' on':''}" data-tog="locs.${l}" data-sc="${sc}">${l}</button>`).join('')}
+    ${t.customLocs.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="customLocs" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
+    <form class="row" data-add="customLocs" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Other location"><button class="big">Add</button></form>
+  </section>
+  ${craft.length?`<section class="sec"><h2>What you can craft</h2><p class="mute" style="margin:0 0 8px">From your built locations, checked against storage. Costs come from the card list — check the location card if one looks off.</p>
+    ${craft.map(([l,gs])=>`<details class="cr"><summary>${esc(l)} <span class="mute">${gs.filter(g=>g.rc&&!afford(g.rc[0]).length).length} ready of ${gs.length}</span></summary>${gs.map(g=>{const rc=g.rc&&g.rc[0],nd=rc?afford(rc):null;return `<div class="crow"><div><b>${esc(g.n)}</b>${gstat(g)?` <span class="mute">${esc(gstat(g))}</span>`:''}<div class="mute rd">${rc?esc(costTxt(rc)):'Cost isn’t in the card list — see the location card.'}</div></div><span class="ok ${!rc?'unk':nd.length?'no':'yes'}">${!rc?'?':nd.length?'Need '+esc(nd.join(', ')):'Can craft'}</span></div>`}).join('')}</details>`).join('')}</section>`:''}`;
+}
+
 /* ---------- settlement ---------- */
 function settlement(){
   const t=S.set,sc='set';
@@ -860,18 +905,6 @@ function settlement(){
     ${MILESTONES.map(([k,c,e])=>`<div style="border-top:1px solid var(--line)">${tog(sc,'ms.'+k,t.ms[k],`${c} <span class="mute">→ ${e}</span>`)}</div>`).join('')}
   </section>
 
-  <section class="sec"><h2>Innovations <small>${t.innov.length}</small></h2>
-    <div class="chips">${t.innov.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="innov" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
-    <form class="row" data-add="innov" style="margin-top:10px;flex-wrap:nowrap"><input list="dlInn" placeholder="Add innovation or weapon mastery"><button class="big">Add</button></form>
-    ${t.innov.map(n=>CIX.inn.get(ckey(n))).filter(c=>c&&(c.sl||c.sa||c.d)).map(c=>`<p class="fal" style="margin-top:6px"><b>${esc(c.n)}:</b> <span class="mute">${[c.sl?`+${c.sl} survival limit`:'',c.sa?`all survivors can ${c.sa}`:'',c.d||''].filter(Boolean).map(esc).join(' · ')}</span></p>`).join('')}
-  </section>
-
-  <section class="sec"><h2>Settlement locations</h2>
-    <div class="chips">${LOCS.map(l=>`<button class="chip${t.locs[l]?' on':''}" data-tog="locs.${l}" data-sc="${sc}">${l}</button>`).join('')}
-    ${t.customLocs.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="customLocs" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
-    <form class="row" data-add="customLocs" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Other location"><button class="big">Add</button></form>
-  </section>
-
   <section class="sec"><h2>Quarries</h2>
     <div class="chips">${QUARRIES.map(l=>`<button class="chip${t.quarries[l]?' on':''}" data-tog="quarries.${l}" data-sc="${sc}">${l}</button>`).join('')}
     ${t.customQ.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="customQ" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
@@ -882,7 +915,7 @@ function settlement(){
     ${PRINC.map(([k,l,a,b])=>`<div class="pr"><b>${l}</b>${[a,b].map(o=>`<button class="chip${t.princ[k]===o?' on':''}" data-pick="princ.${k}" data-v="${o}" data-sc="${sc}">${o}</button>`).join('')}</div>`).join('')}
   </section>
 
-  <section class="sec"><h2>Storage &amp; notes</h2>${inp(sc,'storage',t.storage,'Resources, gear, anything else',true)}</section>
+  <section class="sec"><h2>Notes</h2>${inp(sc,'storage',t.storage,'Anything else to remember',true)}</section>
 
   <section class="sec" id="exp"><h2>Export &amp; import</h2>
     <p class="mute" style="margin:0 0 12px">Save the whole campaign — settlement, every survivor, gear and the current showdown — to a file. Use it as a backup, to move between versions, or to print.</p>
@@ -1014,6 +1047,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #9
 <h2>Timeline</h2><table><tr><th>Year</th><th>Done</th><th>Events</th><th>Notes</th></tr>${Array.from({length:36},(_,i)=>{const y=i+1;return `<tr><td>${y}</td><td>${yn(t.years[y])}</td><td>${(TIMELINE[y]||[]).map(([k,n])=>(k==='n'?'Nemesis: ':'')+n).join(', ')}</td><td>${e(t.notes[y]||'')}</td></tr>`}).join('')}</table>
 <p><b>Milestones:</b> ${MILESTONES.map(([k,c])=>yn(t.ms[k])+' '+c).join(' · ')}</p>
 <p><b>Innovations:</b> ${e(t.innov.join(', ')||'—')}</p>
+<p><b>Resources in storage:</b> ${e(Object.entries(t.res||{}).filter(([,c])=>c>0).map(([n,c])=>c+' × '+n).join(', ')||'—')}</p>
 <p><b>Locations:</b> ${e([...LOCS.filter(l=>t.locs[l]),...t.customLocs].join(', ')||'—')}</p>
 <p><b>Quarries:</b> ${e([...QUARRIES.filter(l=>t.quarries[l]),...t.customQ].join(', ')||'—')}</p>
 <p><b>Principles:</b> ${PRINC.map(([k,l])=>l+': '+e(t.princ[k]||'—')).join(' · ')}</p>
@@ -1045,11 +1079,11 @@ function render(force){
   const a=document.activeElement;
   if(!force&&a&&($('#app').contains(a)||$('#modal').contains(a))&&/INPUT|TEXTAREA/.test(a.tagName)){needRender=true;return}
   needRender=false;
-  $('#app').innerHTML=S.tab==='set'?settlement():S.tab==='sd'?showdown():S.open?sheet():list();
-  for(const t of ['surv','sd','set'])$('#t-'+t).className=S.tab===t?'on':'';
+  $('#app').innerHTML=S.tab==='set'?settlement():S.tab==='st'?storage():S.tab==='sd'?showdown():S.open?sheet():list();
+  for(const t of ['surv','sd','st','set'])$('#t-'+t).className=S.tab===t?'on':'';
   $('#top').classList.toggle('slim',S.tab==='sd'||!!S.open);
   if(S.gearI!=null&&S.tab==='surv')gearModal();
-  $('#hdr').textContent=S.tab==='sd'?'Showdown':S.tab==='set'?(S.set.name||'Settlement'):S.open&&S.surv[S.open]?(S.surv[S.open].name||'Unnamed survivor'):'Survivors';
+  $('#hdr').textContent=S.tab==='st'?'Settlement storage':S.tab==='sd'?'Showdown':S.tab==='set'?(S.set.name||'Settlement'):S.open&&S.surv[S.open]?(S.surv[S.open].name||'Unnamed survivor'):'Survivors';
   $('#sub').textContent=S.tab==='sd'?(S.mon.name?S.mon.name+' · Level '+S.mon.lvl:'Hunting party'):S.tab==='set'?'Settlement record':S.open?(S.set.name?'of '+S.set.name:'Survivor record'):(S.set.name||'Lantern ledger');
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender)render()},0));
@@ -1080,6 +1114,7 @@ $('#app').addEventListener('click',e=>{
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
   if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
   if(d.armgear!=null){const o=S.surv[sc];if(o&&applyArmor(o)){save(sc);S.armMsg='Armor reset to your gear grid.'}return render(true)}
+  if(d.rs){return change('set',o=>{o.res=o.res||{};const k=Object.keys(o.res).find(x=>ckey(x)===ckey(d.rs))||(resInfo(d.rs)?.n||d.rs);o.res[k]=Math.max(0,(o.res[k]||0)+(+d.d));if(!o.res[k])delete o.res[k]})}
   if(d.satog){return change(sc,o=>{const a=d.satog;o.saOff=o.saOff||{};if(hasSA(o,a)){o.sa[a]=false;o.saOff[a]=true}else{o.sa[a]=true;o.saOff[a]=false}})}
   if(d.faclr!=null)return change(sc,o=>{o.fa[+d.faclr]='';o.faT=o.faT||['','',''];o.faT[+d.faclr]=''});
   if(d.gear!=null){S.gearI=+d.gear;return gearModal()}
@@ -1133,12 +1168,14 @@ $('#app').addEventListener('change',e=>{
     S.injMsg=Object.keys(r[3]).length?`Added ${r[0]} and applied ${effTxt(r[3])}.${r[4]?' Also: '+r[2].split(';').slice(1).join(';').trim():''}`.replace(/ Also: $/,''):`Added ${r[0]}: ${r[2]}.`});
 });
 $('#app').addEventListener('submit',e=>{
+  if(e.target.id==='resAdd'){e.preventDefault();const i=e.target.querySelector('input'),v=i.value.trim();if(!v)return;i.value='';const n=resInfo(v)?.n||v;return change('set',o=>{o.res=o.res||{};const k=Object.keys(o.res).find(x=>ckey(x)===ckey(n))||n;o.res[k]=(o.res[k]||0)+1})}
   if(e.target.id==='netJoinF'){e.preventDefault();joinGame($('#netCode').value);return}
   e.preventDefault();const f=e.target,i=f.querySelector('input'),v=i.value.trim();if(!v)return;
   i.value='';const ci=f.dataset.add==='innov'&&CIX.inn.get(ckey(v));change(f.dataset.sc||'set',o=>{o[f.dataset.add]=o[f.dataset.add]||[];o[f.dataset.add].push(ci?ci.n:v)});
 });
 $('#t-surv').onclick=()=>{S.tab='surv';render(true);scrollTo(0,0)};
 $('#t-set').onclick=()=>{S.tab='set';render(true);scrollTo(0,0)};
+$('#t-st').onclick=()=>{S.tab='st';render(true);scrollTo(0,0)};
 $('#tsz').onclick=()=>{const on=!document.body.classList.contains('lg');document.body.classList.toggle('lg',on);try{localStorage.setItem('kdm-big',on?'1':'0')}catch(e){}$('#tsz').className=on?'on':''};
 $('#tsz').className=document.body.classList.contains('lg')?'on':'';
 if(document.fullscreenEnabled){const f=$('#fs');f.hidden=false;f.onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}
