@@ -249,6 +249,19 @@ pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;bo
 @media(min-width:960px){.disp{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <style>.rg{font:600 13px Inter,sans-serif;color:var(--mute);margin:12px 0 4px}.rrow,.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.rd{font-size:12px;margin-top:2px}.cr summary{min-height:44px}.cr summary .mute{font-weight:400;margin-left:6px}.ok{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;max-width:150px;text-align:center}.ok.yes{background:#dff3e3;color:#1d6b2f}.ok.no{background:var(--bg);color:var(--mute)}.ok.unk{color:var(--mute)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ok.yes{background:#173d22;color:#9fe0ae}}:root[data-theme=dark] .ok.yes{background:#173d22;color:#9fe0ae}nav.tabs button{font-size:14px}</style>
+<style>
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px;text-align:center}
+.calc div{background:var(--bg);border-radius:10px;padding:6px 4px;font-size:12px;color:var(--mute)}.calc b{display:block;font:700 22px Inter,sans-serif;color:var(--ink)}
+.dice{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.die{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);display:inline-grid;place-items:center;font:700 18px Inter,sans-serif;color:var(--mute);position:relative}
+.die.hit{border-color:var(--ink);color:var(--ink);background:var(--goldbg)}.die.perfect{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.die small{position:absolute;bottom:-2px;right:2px;font-size:9px;color:var(--gold)}
+.sev{margin-top:10px;border:2px solid var(--red);border-radius:12px;padding:10px}.sev p{margin:0 0 6px;font-size:14px}
+.mpk summary,.log summary,.phase summary{min-height:44px;font-weight:600}.log summary{font-weight:400;font-size:13px}
+.phase .tog{font-size:14px;text-align:left;width:100%;align-items:flex-start}.phase .tog .ck{margin-top:2px}
+.dlog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}.dlog p{margin:0 0 3px}
+.aft{border-color:var(--gold)}
+</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-st">Storage</button><button id="t-set">Settlement</button></nav>
 <div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist><datalist id="dlInn"></datalist><datalist id="dlRes"></datalist></div>
 <div id="modal"><div class="pane" id="mpane"></div></div>
@@ -273,8 +286,8 @@ const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or int
 const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
 
 const defSet=()=>({name:'',limit:1,limitX:0,res:{},deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
-const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
-const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'monster',first:'monster',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
+const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0,bleed:0,kd:false}});
+const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'monster',first:'monster',movBase:'',traits:[],inst:'',aiMix:'',log:[],kd:false,ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
 const SDTOK=[['acc','Acc'],['str','Str'],['eva','Eva'],['luck','Luck'],['spd','Spd'],['mov','Mov']];
 const AFF=['','red','green','blue'],SIDES=['Top','Right','Bottom','Left'];
@@ -738,7 +751,7 @@ function displayView(){
   const mt=[...MSTATS,['dmg','Damage']].filter(([k])=>m[k]).map(([k,l])=>`<span class="tg">${l} ${m[k]>0?'+':''}${m[k]}</span>`).join('');
   const top=`<div class="dtop"><div><h2>${esc(m.name||'Monster')} · Lvl ${m.lvl}</h2><span class="k">${esc(S.set.name||'Settlement')} · survival limit ${lim()}</span></div>
     <div><span class="k">Round</span><span class="v">${m.round}</span></div><div><span class="k">Turn</span><span class="v" style="font-size:16px">${sv?'Survivors':'Monster'}</span></div>${m.round===1&&(m.first||'monster')==='survivors'?'<span class="tg">Survivors ambush</span>':''}
-    <div><span class="k">AI deck</span><span class="v">${m.ai}</span></div><div><span class="k">Wounds</span><span class="v">${m.disc}</span></div><div><span class="k">Toughness</span><span class="v">${m.tough}</span></div>${mt}</div>`;
+    ${m.kd?'<span class="tg">Knocked down</span>':''}<div><span class="k">AI deck</span><span class="v">${m.ai}</span></div>${m.movBase!==''&&m.movBase!=null?`<div><span class="k">Movement</span><span class="v">${esc(String(m.movBase))}</span></div>`:''}<div><span class="k">Wounds</span><span class="v">${m.disc}</span></div><div><span class="k">Toughness</span><span class="v">${m.tough}</span></div>${mt}</div>`;
   const card=(id,s)=>{const d=s.sd||{},canS=!s.noSpend&&s.survival>0,insane=s.insanity>=3,over=s.survival>lim();
     const att=STATS.map(([k,l])=>{const t=d[k]||0;return `<div>${l.slice(0,3)}<b>${s[k]+t}</b>${t?`<i>${t>0?'+':''}${t} tkn</i>`:''}</div>`}).join('');
     const hl=PARTS.map(([k,l,hasL])=>`<div>${l}<b>${s[k].a}</b>${hasL?`<span class="bx2${s[k].l?' on':''}">L</span>`:''}<span class="bx2 h${s[k].h?' on':''}">H</span></div>`).join('');
@@ -748,7 +761,7 @@ function displayView(){
     const ab=(s.abil||'').split('\n').map(x=>x.trim()).filter(Boolean);
     return `<section class="dc${d.mv||d.ac?' act':''}"><h3>${esc(s.name||'Unnamed')}<small>XP ${s.xp}${s.wpType?' · '+esc(s.wpType)+' '+s.wp:''}</small></h3>
     <div class="big2"><div class="${over?'warn':''}">Survival<b>${s.survival}</b>${over?'over limit':s.noSpend?'can’t spend':''}</div><div class="${insane?'warn':''}">Insanity<b>${s.insanity}</b>${insane?'insane':''}</div></div>
-    <div class="tokr"><span class="${d.mv?'on':''}">Move ${d.mv||0}</span><span class="${d.ac?'on':''}">Activation ${d.ac||0}</span></div>
+    <div class="tokr"><span class="${d.mv?'on':''}">Move ${d.mv||0}</span><span class="${d.ac?'on':''}">Activation ${d.ac||0}</span>${d.kd?'<span class="on" style="border-color:var(--red);color:var(--red);background:transparent">Knocked down</span>':''}${d.bleed?`<span class="on" style="border-color:var(--red);color:var(--red);background:transparent">Bleeding ${d.bleed}</span>`:''}</div>
     <div class="sachips">${saAll().map(a=>`<span class="${hasSA(s,a)&&canS?'':'off'}">${a}</span>`).join('')}</div>
     <div class="att">${att}</div>
     <div class="hlt">${hl}</div>
@@ -758,21 +771,30 @@ function displayView(){
     ${dis?`<div class="dsec"><h4>Disorders</h4>${dis}</div>`:''}
     ${ab.length?`<div class="dsec"><h4>Abilities &amp; impairments</h4>${ab.map(x=>`<p><b>${esc(x)}</b>${cardOf('ai',x)?` <span class="mute">${esc(cardOf('ai',x).d)}</span>`:''}</p>`).join('')}</div>`:''}
     </section>`};
-  return `${vt()}${top}<div class="disp">${party.map(([id,s])=>card(id,s)).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Switch on “Hunting” for up to four survivors.</p></section>'}</div>
+  return `${vt()}${top}${(m.traits||[]).length||m.inst?`<p class="mute" style="margin:0 0 8px">${esc((m.traits||[]).join(' · '))}${m.inst?` — Instinct: ${esc(m.inst)}`:''}</p>`:''}${(m.log||[]).length?`<div class="dlog">${m.log.slice(0,3).map((x,i)=>`<p${i?' class="mute"':''}>${esc(x)}</p>`).join('')}</div>`:''}<div class="disp">${party.map(([id,s])=>card(id,s)).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Switch on “Hunting” for up to four survivors.</p></section>'}</div>
   <p class="mute" style="margin:10px 0 0">Made for a laptop or iPad on the table. Use “Phone controls” on phones to change things — this screen updates by itself${NET.role?'':' when the devices are connected with Play together'}.</p>`;
 }
 function tableView(){
   const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   return `${vt()}<section class="sec"><div class="row between"><div><h2 style="margin:0">${esc(m.name||'Monster')} <small>Lvl ${m.lvl}</small></h2><span class="mute">${turnLabel(m)}</span></div><button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>${firstPick()}<button class="back" id="newShow" style="margin-top:4px">${S.confirmDel==='show'?'Tap again: reset round, tokens and monster counts':'New showdown'}</button>
+  ${S.after?'':`<button class="chip" id="endShow" style="margin-top:6px">End showdown…</button>`}
+  ${(m.traits||[]).length||m.movBase!==''?`<p class="mute" style="margin:8px 0 0">${m.movBase!==''?`Movement ${esc(String(m.movBase))}${m.mov?` (${m.mov>0?'+':''}${m.mov} token)`:''} · `:''}${m.aiMix?esc(m.aiMix)+' · ':''}${esc((m.traits||[]).join(', '))}</p>`:''}
+  ${m.inst?`<p class="fal" style="margin-top:4px"><b>Instinct</b> <span class="mute">${esc(m.inst)}</span></p>`:''}
+  <div class="row" style="margin-top:6px"><button class="chip${m.kd?' on':''}" data-tog="kd" data-sc="mon">${m.kd?'Monster knocked down':'Monster standing'}</button></div>
   <div class="mrow">${[['ai','AI deck'],['disc','Wounds'],['tough','Toughness']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div>
+  ${monsterPick()}
+  ${(m.log||[]).length?`<details class="log"><summary>Latest: ${esc(m.log[0])}</summary>${m.log.slice(1).map(x=>`<p class="fal mute">${esc(x)}</p>`).join('')}</details>`:''}
   <details><summary>Monster tokens</summary><div class="mrow">${[...MSTATS,['dmg','Damage']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div></details></section>
+  ${S.after?aftermathHTML():''}${S.afterMsg?`<section class="sec"><h2>Showdown over</h2>${S.afterMsg.map(x=>`<p class="fal">${esc(x)}</p>`).join('')}<button class="chip" id="aftOk">OK</button></section>`:''}
   <div class="party">${party.map(([id,s])=>{const d=s.sd,t=k=>{const v=d[k]||0;return v?`<span class="eff">${v>0?'+':''}${v}</span>`:''};
     return `<section class="tc${d.mv||d.ac?' act':''}"><div class="row between"><h3>${esc(s.name||'Unnamed survivor')}</h3><span class="mute">${s.insanity>=3?'<span class="insane">Insane</span> ':''}${s.survival>lim()?'<span class="insane">Over limit</span> ':''}XP ${s.xp}</span></div>
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
+    <div class="row" style="gap:6px"><button class="big" data-atk="${id}">Attack</button><button class="chip" data-dmgp="${id}">Take damage</button><button class="chip${d.kd?' on':''}" data-tog="sd.kd" data-sc="${id}">${d.kd?'Knocked down':'Standing'}</button></div>
+    <div class="row"><span class="mute">Bleeding</span>${stepper(id,'sd.bleed',d.bleed||0)}${(d.bleed||0)>=4?'<span class="insane">1 more = dead</span>':''}</div>
     ${saRow(id,s)}${hlRow(id,s)}
     <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${weapons(s).length?`<p class="effl">${weapons(s).map(g=>`<b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?' · '+esc(g.rules):''}`).join('<br>')}</p>`:''}${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${((s.faT||[])[i]||card('fa',v)?.d)?' — '+esc((s.faT||[])[i]||card('fa',v).d):''}</p>`:'').join('')}</details>`:''}${s.dis.some(Boolean)?`<details><summary>Disorders</summary>${s.dis.filter(Boolean).map(v=>`<p class="fal"><b>${esc(v)}</b>${card('dis',v)?' — '+esc(card('dis',v).d):''}</p>`).join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
-  <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
+  ${rulesLookup()}`;
 }
 function showdown(){
   if(S.sdView==='table')return tableView();
@@ -881,7 +903,8 @@ function settlement(){
   const t=S.set,sc='set';
   const alive=Object.values(S.surv).filter(s=>!s.dead).length;
   let now=0;for(let y=1;y<=36;y++)if(!t.years[y]){now=y;break}
-  return `${netPanel()}<section class="sec">
+  const al=milestoneAlerts();
+  return `${netPanel()}${al.length?`<section class="sec" style="border-color:var(--gold)"><h2>Milestone reached</h2>${al.map(([k,x])=>`<div class="row between" style="padding:4px 0"><span>${esc(x)}</span><button class="chip" data-msdone="${k}">Done</button></div>`).join('')}</section>`:''}${checklists()}<section class="sec">
     ${inp(sc,'name',t.name,'Settlement name')}
     <p class="mute" style="margin:6px 0 12px">When the settlement is named for the first time, returning survivors gain +1 survival.</p>
     <div class="stats">
@@ -1073,6 +1096,230 @@ async function restore(text){
 
 let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.tab==='sd'&&S.sdView==='display')wake(true)});
+/* ---------- gameplay helpers (rules summarised from the core rulebook) ---------- */
+const MONSTERS={
+'White Lion':{q:1,inst:'Sniff: ends its turn; until the end of the next round every survivor counts as a threat. Level 3+ gains +1 accuracy token when it sniffs.',lv:{1:{b:7,a:3,l:0,mov:6,tgh:8},2:{b:10,a:5,l:0,mov:7,tgh:10,spd:1,dmg:1,tr:['Cunning']},3:{b:10,a:9,l:2,mov:8,tgh:14,spd:2,dmg:2,tr:['Cunning','Merciless'],acc:2,luck:1}}},
+'Screaming Antelope':{q:1,inst:'Graze: full moves to the closest Acanthus Plant and ends its turn; if on or next to one, archives it and heals 1. With no plants, full moves forward.',lv:{1:{b:7,a:3,l:0,mov:6,tgh:8,tr:['Trample']},2:{b:10,a:5,l:0,mov:8,tgh:10,spd:1,dmg:1,tr:['Trample','Diabolical']},3:{b:12,a:8,l:2,mov:8,tgh:12,spd:2,dmg:2,tr:['Trample','Diabolical','Hypermetabolism'],eva:1}}},
+'Phoenix':{q:1,inst:'Disdain: returns to the centre of the Nightmare Tree; non-deaf survivors suffer brain damage equal to its level; performs Spiral Age and ends its turn.',lv:{1:{b:8,a:3,l:1,mov:8,tgh:10,tr:['Materialize','Spiral Age','Zeal','Dreaded Decade']},2:{b:10,a:6,l:1,mov:8,tgh:12,spd:1,dmg:1,tr:['Materialize','Spiral Age','Zeal','Top of the Food Chain','Dreaded Decade']},3:{b:13,a:7,l:2,mov:8,tgh:16,spd:2,dmg:3,tr:['Materialize','Spiral Age','Zeal','Top of the Food Chain','Dreaded Decade'],eva:1,luck:1}}},
+'Butcher':{q:0,inst:'Menace: turns to face the closest survivor, who suffers 1 brain damage per monster level.',lv:{1:{b:7,a:5,l:0,mov:5,tgh:9,tr:['Berserker','Fast Target','Infectious Lunacy','Dreaded Trophies']},2:{b:10,a:5,l:0,mov:5,tgh:12,spd:1,dmg:1,tr:['Frenzied Berserker','Fast Target','Infectious Lunacy','Dreaded Trophies']},3:{b:11,a:10,l:0,mov:8,tgh:15,spd:2,dmg:2,tr:['Frenzied Berserker','Fast Target','Infectious Lunacy','Invincible','Dreaded Trophies'],acc:2}}},
+"King's Man":{q:0,inst:'Guard: ends its turn and gains +5 toughness until the start of the next monster turn.',lv:{1:{b:10,a:2,l:0,mov:5,tgh:12,tr:['Weak Spot',"King's Combat",'Battle Tempo',"King's Aura",'Out-Fighting']},2:{b:11,a:4,l:1,mov:6,tgh:15,spd:1,dmg:1,tr:['Weak Spot',"King's Combat",'Silent Hymn',"King's Aura",'Out-Fighting','Battle Tempo']},3:{b:12,a:6,l:1,mov:6,tgh:18,spd:2,dmg:2,tr:['Weak Spot',"King's Combat",'Battle Tempo','Silent Hymn',"King's Aura",'Out-Fighting'],acc:2}}},
+'The Hand':{q:0,inst:'See the showdown story event for its instinct and lens rules.',lv:{1:{b:10,a:0,l:0,mov:5,tgh:14,tr:['Red Lens - Closed','Blue Lens - Closed','Green Lens - Closed','Ghost Step','Applause','Impossible Eyes','Polarized Aura']},2:{b:10,a:1,l:0,mov:6,tgh:15,spd:1,dmg:1,tr:['Red Lens - Closed','Blue Lens - Closed','Green Lens - Closed','Ghost Step','Applause','Impossible Eyes','Polarized Aura']},3:{b:10,a:2,l:0,mov:6,tgh:30,spd:3,dmg:6,tr:['Red Lens - Closed','Blue Lens - Closed','Green Lens - Closed','Ghost Step','Applause','Impossible Eyes','Polarized Aura']}}},
+'Watcher':{q:0,inst:'Absorb: moves to the centre of the board; all survivors gain −1 strength token; the Watcher heals 1d5 wounds. Its toughness equals the current lantern year, and its life points equal the lantern year minus 10.',lv:{1:{b:12,a:0,l:0,mov:'∞',tgh:'year',tr:['Life','Audience','Retinue','Lantern Vortex','Vapor of Nothingness']}}}};
+const d10=()=>1+Math.floor(Math.random()*10),d5=()=>1+Math.floor(Math.random()*5),d6=()=>1+Math.floor(Math.random()*6);
+const HITLOC=['head','arms','body','body','waist','legs'];
+// Severe injuries: [lo,hi,name,short effect, effects]
+const SEV={
+head:[[1,2,'Head explosion','Dead. Every other survivor loses 1 survival.',{dead:1}],[3,4,'Decapitation','Dead.',{dead:1}],[5,5,'Intracranial hemorrhage','Permanent: can no longer use or gain survival. +1 bleeding.',{perm:'Intracranial hemorrhage',bleed:1}],[6,6,'Deaf','Permanent: −1 evasion. +1 bleeding.',{perm:'Deaf',bleed:1}],[7,7,'Blind','Permanent: −1 accuracy (a second Blind: −4 total and retires after the next showdown or settlement phase). +1 bleeding.',{perm:'Blind',bleed:1}],[8,8,'Concussion','Gain a random disorder. +1 bleeding.',{bleed:1,note:'Draw a random disorder card.'}],[9,9,'Shattered jaw','Permanent: can’t consume or encourage. +1 bleeding.',{perm:'Shattered jaw',bleed:1}],[10,99,'Destroyed tooth','With 3+ courage: +2 insanity. Otherwise knocked down.',{tooth:1}]],
+arms:[[1,2,'Die of shock','Dead.',{dead:1}],[3,3,'Bleeding','+2 bleeding.',{bleed:2}],[4,4,'Dismembered arm','Permanent: can’t activate two-handed weapons (two: no weapons). +1 bleeding.',{perm:'Dismembered arm',bleed:1}],[5,5,'Ruptured muscle','Permanent: can’t activate fighting arts. +1 bleeding.',{perm:'Ruptured muscle',bleed:1}],[6,6,'Contracture','Permanent: −1 accuracy. +1 bleeding.',{perm:'Contracture',bleed:1}],[7,7,'Broken arm','Permanent: −1 accuracy, −1 strength. +1 bleeding.',{perm:'Broken arm',bleed:1}],[8,8,'Spiral fracture','−2 strength tokens, skip the next hunt. +1 bleeding.',{tok:{str:-2},skip:1,bleed:1}],[9,9,'Dislocated shoulder','No two-handed or paired weapons and no block until the showdown ends. +1 bleeding.',{bleed:1}],[10,99,'Hit the dirt','Knocked down.',{kd:1}]],
+body:[[1,2,'Instant death','Dead.',{dead:1}],[3,3,'Bleeding','+2 bleeding.',{bleed:2}],[4,4,'Gaping chest wound','Permanent: −1 strength. +1 bleeding.',{perm:'Gaping chest wound',bleed:1}],[5,5,'Destroyed back','Permanent: −2 movement, can’t activate gear with 2+ strength. +1 bleeding.',{perm:'Destroyed back',bleed:1}],[6,6,'Disemboweled','Movement 1 until the showdown ends, skip the next hunt. Another survivor must live to the end of the showdown to carry you home, or you die. +1 bleeding.',{skip:1,bleed:1}],[7,7,'Ruptured spleen','Skip the next hunt. +2 bleeding.',{skip:1,bleed:2}],[8,8,'Broken rib','Permanent: −1 speed. +1 bleeding.',{perm:'Broken rib',bleed:1}],[9,9,'Collapsed lung','−1 movement token. +1 bleeding.',{tok:{mov:-1},bleed:1}],[10,99,'Bowled over','Knocked down.',{kd:1}]],
+waist:[[1,2,'Final breath','Dead. Adjacent survivors gain +1 survival.',{dead:1}],[3,3,'Bleeding kidneys','+2 bleeding.',{bleed:2}],[4,4,'Intestinal prolapse','Permanent: can’t equip waist gear. +1 bleeding.',{perm:'Intestinal prolapse',bleed:1}],[5,5,'Warped pelvis','Permanent: −1 luck. +1 bleeding.',{perm:'Warped pelvis',bleed:1}],[6,6,'Destroyed genitals','Permanent: can’t be nominated for Intimacy. Random disorder, knocked down, +3 insanity. +1 bleeding.',{perm:'Destroyed genitals',bleed:1,kd:1,ins:3,note:'Draw a random disorder card.'}],[7,7,'Broken hip','Permanent: can’t dodge, −1 movement. +1 bleeding.',{perm:'Broken hip',bleed:1}],[8,8,'Slashed back','Can’t surge until the showdown ends. +1 bleeding.',{bleed:1}],[9,9,'Bruised tailbone','Can’t dash until the showdown ends, knocked down. +1 bleeding.',{kd:1,bleed:1}],[10,99,'Belly-up','Knocked down.',{kd:1}]],
+legs:[[1,1,'Blood geyser','Dead.',{dead:1}],[2,3,'Bleeding','+2 bleeding.',{bleed:2}],[4,4,'Dismembered leg','Permanent: −2 movement, can’t dash (two: retires after the next showdown or settlement phase). +1 bleeding.',{perm:'Dismembered leg',bleed:1}],[5,5,'Hamstrung','Permanent: can’t use fighting arts or abilities. +1 bleeding.',{perm:'Hamstrung',bleed:1}],[6,6,'Torn Achilles tendon','Until the showdown ends, any light, heavy or severe injury knocks you down. Skip the next hunt. +1 bleeding.',{skip:1,bleed:1}],[7,7,'Torn muscle','Can’t dash until the showdown ends, skip the next hunt. +1 bleeding.',{skip:1,bleed:1}],[8,8,'Broken leg','Permanent: −1 movement. Adjacent survivors suffer 1 brain damage. +1 bleeding.',{perm:'Broken leg',bleed:1}],[9,9,'Bloody thighs','+2 bleeding.',{bleed:2}],[10,99,'Lost balance','Knocked down.',{kd:1}]]};
+const INJLIM={'Intracranial hemorrhage':1,'Deaf':1,'Blind':2,'Shattered jaw':1,'Dismembered arm':2,'Ruptured muscle':1,'Broken arm':2,'Destroyed back':1,'Intestinal prolapse':1,'Destroyed genitals':1,'Broken hip':1,'Dismembered leg':2,'Hamstrung':1,'Broken leg':2};
+const BT=[[1,2,'Mortal terror','Dead.',{dead:1}],[3,3,'Memory loss','Lose 2 levels of weapon proficiency.',{wp:-2}],[4,4,'Flee','Knocked down; knockback equal to your movement toward the closest board edge. +1d5 insanity.',{kd:1,ins:'d5'}],[5,6,'Danger seizure','1 damage to yourself and every adjacent survivor. Random disorder, +1d5 insanity.',{ins:'d5',note:'Draw a random disorder card and deal the damage.'}],[7,8,'Lunacy','Random disorder, +1d5 insanity.',{ins:'d5',note:'Draw a random disorder card.'}],[9,9,'New perspective','Knocked down, +1d10 insanity.',{kd:1,ins:'d10'}],[10,10,'Frenzy','+1d5 insanity, +1 speed and +1 strength tokens, ignore slow on melee weapons; until the showdown ends you can’t spend survival, use fighting arts, or use specialization or mastery.',{ins:'d5',tok:{spd:1,str:1}}],[11,11,'Maniacal laughter','Knocked down, −1 speed token, take the priority target token, +1d5 insanity.',{kd:1,tok:{spd:-1},ins:'d5'}],[12,12,'Clarity','Knocked down. Add your survival to insanity and drop survival to 0. Random disorder (with 3 disorders already, you die).',{kd:1,clarity:1,note:'Draw a random disorder card.'}],[13,99,'Impossible!','+1d10 survival, +1d10 insanity, +2 luck tokens.',{surv:'d10',ins:'d10',tok:{luck:2}}]];
+const RULES=[
+['Survivor’s act','At the start of your act gain +1 move and +1 activation. Spend move to move up to your movement (no diagonals, not through others). Spend activation to attack, use gear, terrain or special rules. Unspent tokens are lost at the end of your act.'],
+['Attack rolls','Roll d10s equal to weapon speed plus your speed modifiers. Each result plus your accuracy modifiers hits if it meets or beats the weapon’s accuracy plus the monster’s evasion.'],
+['Perfect hit','An attack roll showing a lantern 10. Some weapons and arts trigger on it; each perfect hit triggers separately.'],
+['Wound attempt','For each hit location drawn, roll 1d10 and add weapon strength and your strength modifiers. Meeting or beating the monster’s toughness (with its toughness tokens) wounds it: move the top AI card to the wound stack (shuffle the AI discard in if the deck is empty).'],
+['Critical wound','A lantern 10 on a wound roll, on a hit location that lists a critical wound. It always wounds, cancels that location’s reactions, and applies its critical effect. Each +1 luck widens the range: +1 luck crits on 9–10, +2 on 8–10.'],
+['Hit location order','Draw a hit location card per hit. A trap ends the attack immediately. First Strike locations resolve first. Impervious locations can’t be wounded. Frail weapons are archived after trying to wound a super-dense location.'],
+['Reactions','Wound reactions happen if the wound succeeds, Failure reactions if it fails, Reflex reactions always — unless the location was critically wounded.'],
+['Monster knocked down','It stands at the start of the next turn. While down, attack rolls hit on 3+ instead of normal accuracy and all its reactions are cancelled.'],
+['Survivor knocked down','Stands at the end of the next monster turn, or when someone encourages them. Isn’t a threat, loses unresolved hits, can only dodge and can’t spend move or activation.'],
+['Blind spot','Usually the spaces directly behind the monster. Attacking from the blind spot gives +1 accuracy.'],
+['Damage to survivors','Roll the hit location die per hit. Each point of damage first removes armor at that location, then fills the light box, then the heavy box (heavy = knocked down). Damage left over after that means one roll on that location’s severe injury table.'],
+['Brain damage','Insanity works as the brain’s armor. Brain damage removes insanity first, then fills the brain box, then sends you to the brain trauma table. Intimidate actions cause brain damage and can’t be dodged.'],
+['Bleeding','Severe injuries, attacks and events give bleeding tokens. 5 bleeding tokens means death. All tokens are removed at the end of each showdown.'],
+['Survival actions','Spend 1 survival (up to the survival limit you hold) for Dodge, Encourage, Surge, Dash or Endure, once each per round, at a survival opportunity. Attacking survivors can’t use them.'],
+['Hunt damage','Damage on the hunt reduces armor and insanity and can fill injury boxes, but doesn’t cause severe injuries or brain trauma unless an event says so. It carries into the showdown.'],
+['Nemesis encounter','When the timeline has a nemesis encounter, finish the settlement phase, skip the hunt, and fight the nemesis showdown. Choose a level you haven’t faced unless a level is named.'],
+['Returning survivors','Survivors who live through the showdown return: their light and heavy injuries heal and all tokens are removed. Survival and insanity stay as they are. Permanent injuries remain.'],
+['Endeavors','The settlement gains 1 endeavor per returning survivor. Spend them to innovate at the Lantern Hoard, build locations, or use activities marked with the endeavor symbol.'],
+['Weapon mastery','When a survivor masters a weapon type it becomes a settlement innovation, and every other survivor gains that weapon’s specialist bonus.'],
+['Retirement','At 16 Hunt XP a survivor retires and no longer hunts.']];
+
+/* ----- attack + damage helpers (bottom sheet) ----- */
+const effLuck=(s,w)=>(+s.luck||0)+((s.sd||{}).luck||0)+(/\bdeadly\b/i.test((w&&(w.rules+' '+w.note))||'')?1:0);
+const FIST={n:'Fist & Tooth',t:'weapon',spd:'2',acc:'8+',str:'0',rules:'Deadly',note:''};
+function atkCalc(s,w,o){
+  const m=S.mon,d=s.sd||{},acc=parseInt(w.acc)||0,spd=(parseInt(w.spd)||0)+(+s.spd||0)+(d.spd||0),sAcc=(+s.acc||0)+(d.acc||0)+(o.blind?1:0);
+  const hit=o.kd?3:Math.max(1,acc+(+m.eva||0)-sAcc);
+  const tough=(o.tgh!=null?o.tgh:(+m.tough||0)),str=(parseInt(w.str)||0)+(+s.str||0)+(d.str||0),wound=Math.max(1,tough-str);
+  const luck=effLuck(s,w),crit=Math.max(1,10-luck);
+  return {dice:Math.max(0,spd),hit,wound,crit,str,tough,sharp:/\bsharp\b/i.test((w.rules||'')+' '+(w.note||''))};
+}
+const pct=n=>Math.round(Math.max(0,Math.min(1,(11-n)/10))*100);
+function logPush(t){S.mon.log=[t,...(S.mon.log||[])].slice(0,6);save('mon')}
+function snapUndo(id,label){S.undo={id,data:clone(S.surv[id]),mon:clone(S.mon),label}}
+function applyEff(s,e,loc,label){
+  const out=[];const d=s.sd=s.sd||{};
+  if(e.dead){s.dead=true;out.push(`${s.name||'Survivor'} is dead`)}
+  if(e.perm){const r=INJMAP[e.perm.toLowerCase()],have=(s.inj||[]).filter(x=>x===e.perm).length,lim=INJLIM[e.perm]||99;
+    if(have>=lim){d.bleed=(d.bleed||0)+1;out.push(`${e.perm} already recorded the maximum times: +1 bleeding instead`)}
+    else if(r){s.inj=s.inj||[];s.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))s[k]=(+s[k]||0)+v;const f=r[4]||{};if(f.noSpend)s.noSpend=true;if(f.noFA)s.noFA=true;if(f.sa){s.sa[f.sa]=false;s.saOff=s.saOff||{};s.saOff[f.sa]=true}out.push(`Recorded ${r[0]}${Object.keys(r[3]).length?' ('+effTxt(r[3])+')':''}`)}}
+  if(e.bleed){d.bleed=(d.bleed||0)+e.bleed;out.push(`+${e.bleed} bleeding (now ${d.bleed})`)}
+  if(e.kd){d.kd=true;out.push('Knocked down')}
+  if(e.skip){s.skip=true;out.push('Skip next hunt')}
+  if(e.tok)for(const [k,v] of Object.entries(e.tok)){d[k]=(d[k]||0)+v;out.push(`${v>0?'+':''}${v} ${SLABEL[k]||k} token`)}
+  if(e.tooth){if((+s.courage||0)>=3){s.insanity=(+s.insanity||0)+2;out.push('3+ courage: +2 insanity')}else{d.kd=true;out.push('Under 3 courage: knocked down')}}
+  if(e.clarity){s.insanity=(+s.insanity||0)+(+s.survival||0);s.survival=0;d.kd=true;out.push('Survival added to insanity; survival now 0; knocked down');if(s.dis.filter(Boolean).length>=3){s.dead=true;out.push('Already had 3 disorders: dead')}}
+  if(e.ins){const v=e.ins==='d5'?d5():e.ins==='d10'?d10():e.ins;s.insanity=(+s.insanity||0)+v;out.push(`+${v} insanity${typeof e.ins==='string'?' (rolled '+e.ins+')':''}`)}
+  if(e.surv){const v=d10();s.survival=(+s.survival||0)+v;out.push(`+${v} survival (rolled d10)`)}
+  if(e.wp){s.wp=Math.max(0,(+s.wp||0)+e.wp);out.push(`${e.wp} weapon proficiency`)}
+  if(e.note)out.push(e.note);
+  if((d.bleed||0)>=5&&!s.dead){s.dead=true;out.push('5 bleeding tokens: dead')}
+  return out;
+}
+function dealDamage(s,loc,dmg){
+  const out=[];let left=dmg;
+  if(loc==='brain'){const a=Math.min(+s.insanity||0,left);s.insanity=(+s.insanity||0)-a;left-=a;if(a)out.push(`−${a} insanity`);
+    if(left>0&&!s.brain){s.brain=true;left--;out.push('Brain box filled')}
+    return {out,over:left>0};}
+  const p=s[loc];const a=Math.min(+p.a||0,left);p.a=(+p.a||0)-a;left-=a;if(a)out.push(`−${a} armor at ${loc}`);
+  if(left>0&&loc!=='head'&&!p.l){p.l=true;left--;out.push(`${loc}: light injury`)}
+  if(left>0&&!p.h){p.h=true;left--;(s.sd=s.sd||{}).kd=true;out.push(`${loc}: heavy injury — knocked down`)}
+  return {out,over:left>0};
+}
+function rowFor(tbl,r){return tbl.find(x=>r>=x[0]&&r<=x[1])}
+function panelHTML(){
+  const P=S.panel,s=S.surv[P.id];if(!s)return '';const m=S.mon,nm=esc(s.name||'Survivor');
+  const close=`<button class="back" data-pclose>Done</button>`;
+  const undo=S.undo&&S.undo.id===P.id?`<button class="chip" data-pundo>Undo: ${esc(S.undo.label)}</button>`:'';
+  if(P.t==='atk'){
+    const ws=[...weapons(s),FIST],w=ws[Math.min(P.w||0,ws.length-1)],c=atkCalc(s,w,P);
+    const hitTxt=c.hit>10?`Can’t hit (needs ${c.hit})`:`${c.hit}+ to hit · ${pct(c.hit)}% per die`;
+    const woundTxt=c.wound>10?`Only crits can wound (needs ${c.wound})`:`${c.wound}+ to wound · ${pct(c.wound)}%`;
+    const r=P.roll;
+    return `<div class="row between"><h2>${nm} attacks</h2>${close}</div>
+    <div class="chips">${ws.map((x,i)=>`<button class="chip${i===(P.w||0)?' on':''}" data-pw="${i}">${esc(x.n)}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px"><button class="chip${P.kd?' on':''}" data-pt="kd">Monster knocked down</button><button class="chip${P.blind?' on':''}" data-pt="blind">From blind spot (+1 acc)</button></div>
+    <div class="calc"><div><b>${c.dice}</b>dice</div><div><b>${c.hit>10?'—':c.hit+'+'}</b>to hit</div><div><b>${c.wound>10?'crit':c.wound+'+'}</b>to wound</div><div><b>${c.crit}+</b>crit</div></div>
+    <p class="mute" style="margin:6px 0">${esc(w.n)} ${esc(gstat(w))} vs ${esc(m.name)} toughness ${c.tough}${m.eva?`, evasion ${m.eva>0?'+':''}${m.eva}`:''}. ${hitTxt}. ${woundTxt}.${c.sharp?' Sharp: add 1d10 to strength on each wound roll (rolled for you).':''} Crits only on hit locations that list one.</p>
+    <div class="row"><button class="big" data-proll="atk">Roll ${c.dice} attack dice</button>${r&&r.hits?`<button class="big" data-proll="wnd">Roll ${r.hits} wound${r.hits>1?'s':''}</button>`:''}</div>
+    ${r?`<div class="dice">${r.atk.map(v=>`<span class="die ${c.hit<=10&&v>=c.hit?'hit':''}${v===10?' perfect':''}">${v}</span>`).join('')}</div><p class="mute" style="margin:4px 0">${r.hits} hit${r.hits===1?'':'s'}${r.perfect?` · ${r.perfect} perfect hit${r.perfect>1?'s':''}`:''}. Draw ${r.hits} hit location card${r.hits===1?'':'s'}.</p>`:''}
+    ${r&&r.wnd?`<div class="dice">${r.wnd.map(x=>`<span class="die ${x.ok?'hit':''}${x.crit?' perfect':''}" title="${x.tot}">${x.v}${x.sh?'<small>+'+x.sh+'</small>':''}</span>`).join('')}</div><p class="mute" style="margin:4px 0">${r.wnd.filter(x=>x.ok).length} wound${r.wnd.filter(x=>x.ok).length===1?'':'s'}${r.wnd.some(x=>x.crit)?` · ${r.wnd.filter(x=>x.crit).length} crit roll${r.wnd.filter(x=>x.crit).length>1?'s':''} (crit only if that location lists one — those always wound)`:''}. Match dice to your hit location cards in order.</p>
+      <div class="row"><span class="mute">Wounds to record</span>${`<div class="step"><button data-pwn="-1">−</button><output>${P.wn??r.wnd.filter(x=>x.ok).length}</output><button data-pwn="1">+</button></div>`}<button class="big" data-papply="wnd">Remove from AI deck</button></div>`:''}
+    <div class="row" style="margin-top:10px">${undo}</div>`;
+  }
+  if(P.t==='dmg'){
+    const locs=[['head','Head'],['arms','Arms'],['body','Body'],['waist','Waist'],['legs','Legs'],['brain','Brain']];
+    const dmg=P.dmg??(1+(+m.dmg||0));
+    return `<div class="row between"><h2>${nm} takes damage</h2>${close}</div>
+    <p class="mute" style="margin:0 0 6px">Pick the location the hit location die shows, or roll it. Brain is for brain damage (insanity first).</p>
+    <div class="chips">${locs.map(([k,l])=>`<button class="chip${P.loc===k?' on':''}" data-ploc="${k}">${l}</button>`).join('')}<button class="chip" data-proll="loc">Roll hit location</button></div>
+    <div class="row" style="margin-top:10px"><span class="mute">Damage</span><div class="step"><button data-pdm="-1">−</button><output>${dmg}</output><button data-pdm="1">+</button></div><button class="big" data-papply="dmg" ${P.loc?'':'disabled'}>Apply</button></div>
+    ${P.msg?`<div class="gloss" style="margin-top:10px">${P.msg.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
+    ${P.sev?`<div class="sev"><p><b>${P.loc==='brain'?'Brain trauma':'Severe injury'} roll:</b> <span class="die perfect">${P.sev.r}</span> ${P.loc==='brain'?`<span class="mute">modifier</span> <button class="chip" data-pbm="-1">−</button> ${P.bmod||0} <button class="chip" data-pbm="1">+</button>`:''}</p><p><b>${esc(P.sev.row[2])}.</b> ${esc(P.sev.row[3])}</p><div class="row"><button class="big" data-papply="sev">Apply result</button><button class="chip" data-proll="sev">Reroll</button></div></div>`:''}
+    <div class="row" style="margin-top:10px">${undo}</div>`;
+  }
+  return '';
+}
+function panelOpen(t,id){S.panel={t,id};S.gearI=null;panelRender()}
+function panelRender(){if(!S.panel){if(S.gearI==null)$('#modal').className='';return}$('#mpane').innerHTML=panelHTML();$('#modal').className='on'}
+$('#modal').addEventListener('click',e=>{
+  if(!S.panel)return;e.stopImmediatePropagation();
+  if(e.target.id==='modal'){S.panel=null;$('#modal').className='';return render(true)}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,P=S.panel,s=S.surv[P.id];if(!s)return;
+  if(b.hasAttribute('data-pclose')){S.panel=null;$('#modal').className='';return render(true)}
+  if(b.hasAttribute('data-pundo')){const u=S.undo;if(u){S.surv[u.id]=u.data;S.mon=u.mon;save(u.id);save('mon');logPush(`Undid: ${u.label}`);S.undo=null;P.msg=['Undone.'];P.sev=null}return panelRender()}
+  if(d.pw!=null){P.w=+d.pw;P.roll=null;return panelRender()}
+  if(d.pt){P[d.pt]=!P[d.pt];return panelRender()}
+  if(d.pwn){const r=P.roll;P.wn=Math.max(0,(P.wn??r.wnd.filter(x=>x.ok).length)+(+d.pwn));return panelRender()}
+  if(d.pdm){P.dmg=Math.max(0,(P.dmg??(1+(+S.mon.dmg||0)))+(+d.pdm));return panelRender()}
+  if(d.ploc){P.loc=d.ploc;P.sev=null;P.msg=null;return panelRender()}
+  if(d.pbm){P.bmod=(P.bmod||0)+(+d.pbm);const r=P.sev.raw+(P.bmod||0);P.sev={...P.sev,r,row:rowFor(BT,Math.max(1,r))};return panelRender()}
+  if(d.proll==='loc'){const v=d6();P.loc=HITLOC[v-1];P.sev=null;P.msg=[`Hit location die: ${P.loc}`];return panelRender()}
+  if(d.proll==='atk'){const ws=[...weapons(s),FIST],w=ws[Math.min(P.w||0,ws.length-1)],c=atkCalc(s,w,P);const atk=Array.from({length:c.dice},d10);const hits=c.hit>10?0:atk.filter(v=>v>=c.hit).length;P.roll={atk,hits,perfect:atk.filter(v=>v===10).length};P.wn=null;logPush(`${s.name||'Survivor'} attacks with ${w.n}: ${atk.join(' ')} → ${hits} hit${hits===1?'':'s'}`);return panelRender()}
+  if(d.proll==='wnd'){const ws=[...weapons(s),FIST],w=ws[Math.min(P.w||0,ws.length-1)],c=atkCalc(s,w,P);P.roll.wnd=Array.from({length:P.roll.hits},()=>{const v=d10(),sh=c.sharp?d10():0,tot=v+c.str+sh;return {v,sh,tot,crit:v>=c.crit,ok:tot>=c.tough}});P.wn=null;const n=P.roll.wnd.filter(x=>x.ok).length;logPush(`${s.name||'Survivor'} wound rolls: ${P.roll.wnd.map(x=>x.v).join(' ')} → ${n} wound${n===1?'':'s'}${P.roll.wnd.some(x=>x.crit)?' (crit chance)':''}`);return panelRender()}
+  if(d.papply==='wnd'){const n=P.wn??P.roll.wnd.filter(x=>x.ok).length;snapUndo(P.id,`${n} wounds`);const m=S.mon;let left=n;let fromDisc=0;
+    const ai=Math.min(+m.ai||0,left);m.ai=(+m.ai||0)-ai;left-=ai;m.disc=(+m.disc||0)+n-left;
+    logPush(`${n-left} wound${n-left===1?'':'s'} recorded on ${m.name}${left?` — AI deck ran out with ${left} to go: shuffle the AI discard in and continue, or the monster is defeated if none remain`:''}`);P.roll=null;P.wn=null;save('mon');render(true);return panelRender()}
+  if(d.papply==='dmg'){if(!P.loc)return;snapUndo(P.id,`damage to ${P.loc}`);const dmg=P.dmg??(1+(+S.mon.dmg||0));const r=dealDamage(s,P.loc,dmg);P.msg=r.out.length?r.out:['No effect'];
+    if(r.over){const raw=d10();P.bmod=0;P.sev={raw,r:raw,row:rowFor(P.loc==='brain'?BT:SEV[P.loc],raw)};P.msg.push(P.loc==='brain'?'Damage left over: brain trauma.':'Damage left over: severe injury.')}else P.sev=null;
+    save(P.id);logPush(`${s.name||'Survivor'} takes ${dmg} to ${P.loc}: ${P.msg.join(', ')}`);render(true);return panelRender()}
+  if(d.proll==='sev'){const raw=d10();P.bmod=P.loc==='brain'?(P.bmod||0):0;const r=raw+(P.loc==='brain'?(P.bmod||0):0);P.sev={raw,r,row:rowFor(P.loc==='brain'?BT:SEV[P.loc],Math.max(1,r))};return panelRender()}
+  if(d.papply==='sev'){const row=P.sev.row;snapUndo(P.id,row[2]);const out=applyEff(s,row[4],P.loc,row[2]);P.msg=[`${row[2]}: ${row[3]}`,...out];P.sev=null;save(P.id);logPush(`${s.name||'Survivor'} — ${row[2]}: ${out.join(', ')}`);render(true);return panelRender()}
+},true);
+
+/* ----- monster presets & aftermath ----- */
+function loadMonster(name,lv){
+  const M=MONSTERS[name],L=M&&M.lv[lv];if(!L)return;const m=S.mon,y=curYear();
+  m.name=name;m.lvl=lv;m.ai=L.b+L.a+L.l;m.disc=0;m.tough=L.tgh==='year'?y:L.tgh;m.movBase=L.mov==='∞'?'∞':L.mov;
+  m.spd=L.spd||0;m.dmg=L.dmg||0;m.acc=L.acc||0;m.luck=L.luck||0;m.eva=L.eva||0;m.mov=0;m.str=0;m.traits=[...(L.tr||[])];m.inst=M.inst;m.kd=false;
+  m.aiMix=`${L.b} basic · ${L.a} advanced · ${L.l} legendary`;if(L.tgh==='year')m.notes=`Life points: ${y-10} (lantern year minus 10).`;
+  m.round=1;const sf=(m.first||'monster')==='survivors';m.phase=sf?'survivors':'monster';m.log=[`Loaded ${name} level ${lv}`];
+  for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd={mv:sf?1:0,ac:sf?1:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0,bleed:0,kd:false};save(id)}
+  save('mon');
+}
+function curYear(){let y=1;for(let i=1;i<=36;i++)if(S.set.years[i])y=i+1;return Math.min(y,36)}
+function monsterPick(){
+  const avail=Object.keys(MONSTERS).sort((x,y)=>(MONSTERS[y].q-MONSTERS[x].q)||((S.set.quarries[y]?1:0)-(S.set.quarries[x]?1:0)));
+  const P=S.mpick||{};
+  return `<details class="mpk"${P.open?' open':''}><summary>Set up a monster from the rulebook</summary>
+  <div class="chips">${avail.map(n=>`<button class="chip${P.n===n?' on':''}" data-mn="${esc(n)}">${esc(n)}${MONSTERS[n].q===0?' · nemesis':''}</button>`).join('')}</div>
+  ${P.n?`<div class="chips" style="margin-top:8px">${Object.keys(MONSTERS[P.n].lv).map(l=>`<button class="chip${P.l==l?' on':''}" data-ml="${l}">Level ${l}</button>`).join('')}</div>`:''}
+  ${P.n&&P.l?(()=>{const L=MONSTERS[P.n].lv[P.l];return `<p class="mute" style="margin:8px 0">AI deck ${L.b}+${L.a}+${L.l} = ${L.b+L.a+L.l} · movement ${L.mov} · toughness ${L.tgh==='year'?'= lantern year ('+curYear()+')':L.tgh}${L.spd?` · speed +${L.spd}`:''}${L.dmg?` · damage +${L.dmg}`:''}${L.acc?` · +${L.acc} accuracy`:''}${L.luck?` · +${L.luck} luck`:''}${L.eva?` · +${L.eva} evasion`:''}${L.tr&&L.tr.length?` · ${esc(L.tr.join(', '))}`:''}</p><button class="big" id="mLoad">${S.confirmDel==='mload'?'Tap again: replace the current monster and start round 1':'Load and start showdown'}</button>`})():''}
+  </details>`;
+}
+function aftermathHTML(){
+  const A=S.after,party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead);
+  return `<section class="sec aft"><h2>End showdown</h2>
+  <div class="chips"><button class="chip${A.win===true?' on':''}" data-aw="1">Victory</button><button class="chip${A.win===false?' on':''}" data-aw="0">Defeat</button></div>
+  <p class="mute" style="margin:8px 0 4px">Tap anyone who died:</p>
+  <div class="chips">${party.map(([id,s])=>`<button class="chip${A.dead[id]?' on':''}" data-ad="${id}">${esc(s.name||'Unnamed')}${A.dead[id]?' — died':''}</button>`).join('')||'<span class="mute">No hunters marked.</span>'}</div>
+  <p class="mute" style="margin:8px 0">Returning survivors: light and heavy injuries heal, all tokens go${A.win?', +1 Hunt XP and +1 weapon proficiency (if they have a weapon type) for a quarry victory':''}. Deaths go on the death count. The settlement gains 1 endeavor per returning survivor. Then collect rewards from the showdown page.</p>
+  <div class="row"><button class="big" id="aftGo" ${A.win==null?'disabled':''}>Apply</button><button class="chip" id="aftX">Cancel</button></div></section>`;
+}
+function applyAftermath(){
+  const A=S.after,party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead),lines=[];let back=0,died=0;
+  const quarry=MONSTERS[S.mon.name]?MONSTERS[S.mon.name].q!==0:true;
+  for(const [id,s] of party){
+    if(A.dead[id]){s.dead=true;died++;lines.push(`${s.name||'Survivor'} died`)}
+    else{back++;for(const [k] of PARTS){s[k].l=false;s[k].h=false}s.brain=false;s.sd={mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0,bleed:0,kd:false};
+      if(A.win&&quarry){s.xp=Math.min(16,(+s.xp||0)+1);if(s.wpType)s.wp=Math.min(9,(+s.wp||0)+1)}}
+    save(id);
+  }
+  const t=S.set;if(died){t.deaths=(+t.deaths||0)+died;if(!t.ms.death1)lines.push('Milestone: first death — trigger Principle: Death')}
+  t.endeav=(+t.endeav||0)+back;save('set');
+  const m=S.mon;m.log=[`Showdown over: ${A.win?'victory':'defeat'} · ${back} returning, ${died} dead · +${back} endeavors`,...lines];m.phase='monster';m.round=1;save('mon');
+  S.after=null;S.afterMsg=m.log;render(true);
+}
+function milestoneAlerts(){
+  const t=S.set,pop=Object.values(S.surv).filter(s=>!s.dead).length,out=[];
+  if(!t.ms.death1&&(+t.deaths||0)>0)out.push(['death1','First death recorded — trigger Principle: Death']);
+  if(!t.ms.pop15&&pop>=15)out.push(['pop15','Population reached 15 — trigger Principle: Society']);
+  if(!t.ms.innov5&&(t.innov||[]).length>=5)out.push(['innov5','5 innovations — trigger Hooded Knight']);
+  if(!t.ms.pop0&&Object.keys(S.surv).length&&pop===0)out.push(['pop0','Population reached 0 — Game Over']);
+  if(!t.ms.child&&Object.values(S.surv).some(s=>s.born))out.push(['child','First child born — trigger Principle: New Life']);
+  return out;
+}
+
+/* ----- phase checklists ----- */
+const PHASES={
+hunt:['Choose the quarry and its level (if this year has a nemesis encounter, skip the hunt)','Mark up to 4 departing survivors as Hunting and check their gear grids','Set up the hunt board from the monster’s story event: monster hunt events on E spaces, basic hunt events elsewhere, plus any events from gear (sickles, pickaxes)','Place the monster by level and the survivors on Start','Take turns revealing events; when a space is empty, move one space toward the monster','Reach the monster: start the showdown'],
+sd:['Set up the board from the showdown story event (terrain, positions)','Load the monster in Showdown › Phone controls (or set it by hand)','Choose who goes first (survivors ambush or monster)','Monster turn: draw an AI card, pick its target, resolve the attack','Survivors’ turn: each survivor acts with 1 move and 1 activation','Repeat until the monster is defeated or no survivors are left','End showdown in the app, then collect rewards from the showdown page'],
+st:['Set up the settlement (record sheets, events deck, locations, innovation deck)','Survivors return: injuries heal, tokens removed (End showdown does this)','Gain endeavors: 1 per returning survivor (added by End showdown)','Draw a settlement event and resolve it','Update the death count and check milestones','Update the timeline: tick this lantern year and resolve its story events','Develop: craft gear, spend endeavors, innovate, build (Storage tab)','Prepare departing survivors: choose hunters, gear, departing bonuses','Record and archive resources (Storage tab)','End the settlement phase']};
+function checklists(){
+  const t=S.set,y=curYear();if(!t.chk||t.chk.y!==y)t.chk={y,hunt:{},sd:{},st:{}};
+  const ev=(TIMELINE[y]||[]).map(([k,n])=>k==='n'?`Nemesis: ${n}`:n);
+  const box=(ph,title)=>{const done=PHASES[ph].filter((_,i)=>t.chk[ph][i]).length;return `<details class="phase"${S.phOpen===ph?' open':''} data-ph="${ph}"><summary>${title} <span class="mute">${done}/${PHASES[ph].length}</span></summary>${PHASES[ph].map((x,i)=>`<button class="tog${t.chk[ph][i]?' on':''}" data-chk="${ph}.${i}"><span class="ck"></span>${esc(x)}</button>`).join('')}</details>`};
+  return `<section class="sec"><h2>Lantern year ${y} <small>${ev.length?esc(ev.join(' · ')):'settlement event only'}</small></h2>
+  ${(TIMELINE[y]||[]).some(([k])=>k==='n')?'<p class="insane" style="margin:0 0 6px">Nemesis encounter this year: skip the hunt and fight the nemesis.</p>':''}
+  <div class="row" style="margin-bottom:6px"><span class="mute">Endeavors</span>${stepper('set','endeav',+t.endeav||0)}</div>
+  ${box('hunt','Hunt phase')}${box('sd','Showdown phase')}${box('st','Settlement phase')}</section>`;
+}
+
+/* ----- rules lookup ----- */
+function rulesLookup(){
+  const q=(S.rq||'').trim().toLowerCase();
+  const items=[...RULES.map(([t,x])=>['Rule',t,x]),...Object.entries(GLOSS).map(([t,x])=>['Gear rule',t,x]),...Object.entries(SEV).flatMap(([loc,rows])=>rows.map(r=>[`Severe injury · ${loc} ${r[0]===r[1]?r[0]:r[0]+'–'+(r[1]>20?'10+':r[1])}`,r[2],r[3]])),...BT.map(r=>[`Brain trauma ${r[0]===r[1]?r[0]:r[0]+'–'+(r[1]>20?'13+':r[1])}`,r[2],r[3]])];
+  const hit=q?items.filter(([a,b,c])=>(a+' '+b+' '+c).toLowerCase().includes(q)).slice(0,30):items.slice(0,RULES.length);
+  return `<section class="sec rules"><h2>Rules lookup</h2><input id="rq" value="${esc(S.rq||'')}" placeholder="Search: crit, bleeding, knocked down, blind, sharp…" autocomplete="off">
+  <div class="chips" style="margin:8px 0"><span class="mute">Roll:</span>${['head','arms','body','waist','legs'].map(l=>`<button class="chip" data-rr="${l}">${l} injury</button>`).join('')}<button class="chip" data-rr="brain">Brain trauma</button><button class="chip" data-rr="d10">d10</button></div>
+  ${S.rres?`<div class="gloss"><p>${esc(S.rres)}</p></div>`:''}
+  <div id="rlist">${hit.map(([a,b,c])=>`<p class="fal"><span class="mute">${esc(a)}</span><br><b>${esc(b)}:</b> ${esc(c)}</p>`).join('')||'<p class="mute">Nothing found.</p>'}</div></section>`;
+}
+
 /* ---------- render ---------- */
 let needRender=false;
 function render(force){
@@ -1083,6 +1330,7 @@ function render(force){
   for(const t of ['surv','sd','st','set'])$('#t-'+t).className=S.tab===t?'on':'';
   $('#top').classList.toggle('slim',S.tab==='sd'||!!S.open);
   if(S.gearI!=null&&S.tab==='surv')gearModal();
+  if(S.panel)panelRender();
   $('#hdr').textContent=S.tab==='st'?'Settlement storage':S.tab==='sd'?'Showdown':S.tab==='set'?(S.set.name||'Settlement'):S.open&&S.surv[S.open]?(S.surv[S.open].name||'Unnamed survivor'):'Survivors';
   $('#sub').textContent=S.tab==='sd'?(S.mon.name?S.mon.name+' · Level '+S.mon.lvl:'Hunting party'):S.tab==='set'?'Settlement record':S.open?(S.set.name?'of '+S.set.name:'Survivor record'):(S.set.name||'Lantern ledger');
 }
@@ -1108,12 +1356,26 @@ $('#app').addEventListener('click',e=>{
     S.confirmDel=false;b.textContent='Restore backup';
     return f?f.text().then(restore):restore(txt);
   }
-  if(b.id!=='del'&&b.id!=='newShow'&&b.id!=='netTake')S.confirmDel=false;
+  if(b.id!=='del'&&b.id!=='newShow'&&b.id!=='netTake'&&b.id!=='mLoad')S.confirmDel=false;
   if(d.step)return change(sc,o=>setP(o,d.step,(+getP(o,d.step)||0)+(+d.d)));
   if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
   if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
   if(d.armgear!=null){const o=S.surv[sc];if(o&&applyArmor(o)){save(sc);S.armMsg='Armor reset to your gear grid.'}return render(true)}
+  if(d.atk){panelOpen('atk',d.atk);return}
+  if(d.dmgp){panelOpen('dmg',d.dmgp);return}
+  if(d.mn){S.mpick={open:true,n:d.mn,l:Object.keys(MONSTERS[d.mn].lv).length===1?'1':(S.mpick||{}).l};return render(true)}
+  if(d.ml){S.mpick={...(S.mpick||{}),open:true,l:d.ml};return render(true)}
+  if(b.id==='mLoad'){if(S.confirmDel!=='mload'){S.confirmDel='mload';return render(true)}S.confirmDel=false;loadMonster(S.mpick.n,+S.mpick.l);S.mpick={open:false};return render(true)}
+  if(b.id==='endShow'){S.after={win:null,dead:{}};S.afterMsg=null;return render(true)}
+  if(d.aw!=null){S.after.win=d.aw==='1';return render(true)}
+  if(d.ad){S.after.dead[d.ad]=!S.after.dead[d.ad];return render(true)}
+  if(b.id==='aftGo'){applyAftermath();return}
+  if(b.id==='aftX'){S.after=null;return render(true)}
+  if(b.id==='aftOk'){S.afterMsg=null;return render(true)}
+  if(d.msdone){return change('set',o=>{o.ms[d.msdone]=true})}
+  if(d.chk){const [ph,i]=d.chk.split('.');S.phOpen=ph;return change('set',o=>{if(!o.chk||o.chk.y!==curYear())o.chk={y:curYear(),hunt:{},sd:{},st:{}};o.chk[ph][i]=!o.chk[ph][i]})}
+  if(d.rr){if(d.rr==='d10'){S.rres=`d10: ${d10()}`}else if(d.rr==='brain'){const r=d10(),row=rowFor(BT,r);S.rres=`Brain trauma ${r} — ${row[2]}: ${row[3]} (add any modifiers your cards give)`}else{const r=d10(),row=rowFor(SEV[d.rr],r);S.rres=`${d.rr[0].toUpperCase()+d.rr.slice(1)} severe injury ${r} — ${row[2]}: ${row[3]}`}return render(true)}
   if(d.rs){return change('set',o=>{o.res=o.res||{};const k=Object.keys(o.res).find(x=>ckey(x)===ckey(d.rs))||(resInfo(d.rs)?.n||d.rs);o.res[k]=Math.max(0,(o.res[k]||0)+(+d.d));if(!o.res[k])delete o.res[k]})}
   if(d.satog){return change(sc,o=>{const a=d.satog;o.saOff=o.saOff||{};if(hasSA(o,a)){o.sa[a]=false;o.saOff[a]=true}else{o.sa[a]=true;o.saOff[a]=false}})}
   if(d.faclr!=null)return change(sc,o=>{o.fa[+d.faclr]='';o.faT=o.faT||['','',''];o.faT[+d.faclr]=''});
@@ -1124,7 +1386,7 @@ $('#app').addEventListener('click',e=>{
   if(d.first){const v=d.first;S.mon.first=v;if(S.mon.round===1){S.mon.phase=v;for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=v==='survivors'?1:0;s.sd.ac=v==='survivors'?1:0;save(id)}}save('mon');return render(true)}
   if(b.id==='nextTurn'){
     const toSurv=S.mon.phase!=='survivors';
-    for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=toSurv?1:0;s.sd.ac=toSurv?1:0;save(id)}
+    S.mon.kd=false;for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=toSurv?1:0;s.sd.ac=toSurv?1:0;if(toSurv)s.sd.kd=false;save(id)}
     S.mon.phase=toSurv?'survivors':'monster';if(S.mon.phase===(S.mon.first||'monster'))S.mon.round++;save('mon');return render(true);
   }
   if(b.id==='newShow'){
@@ -1151,6 +1413,7 @@ $('#app').addEventListener('click',e=>{
   }
 });
 $('#app').addEventListener('input',e=>{
+  if(e.target.id==='rq'){S.rq=e.target.value;const tmp=document.createElement('div');tmp.innerHTML=rulesLookup();const l=$('#rlist');if(l)l.innerHTML=tmp.querySelector('#rlist').innerHTML;return}
   const el=e.target,k=el.dataset.k;if(!k)return;
   const o=target(el.dataset.sc);if(!o)return;
   setP(o,k,el.value);save(el.dataset.sc);
