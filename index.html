@@ -221,6 +221,7 @@ select{font-size:16px;background:var(--card);border:1px solid var(--line);border
 pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:10px;max-height:200px;overflow:auto}
 .injmsg{font-size:14px;color:var(--gold);margin:8px 0 0}
 </style>
+<style>.fa{display:grid;gap:6px}.fa textarea{font-size:15px}.fal{margin:0;font-size:14px}.fal b{font-weight:600}</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
@@ -244,7 +245,7 @@ const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or int
 const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
 
 const defSet=()=>({name:'',limit:1,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
-const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
+const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
 const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'survivors',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
 const SDTOK=[['acc','Acc'],['str','Str'],['eva','Eva'],['luck','Luck'],['spd','Spd'],['mov','Mov']];
@@ -377,7 +378,10 @@ function sheet(){
   </section>
 
   <section class="sec"><h2>Fighting arts <small>max 3</small></h2>
-    <div class="lines">${s.fa.map((v,i)=>inp(sc,'fa.'+i,v,'Fighting art')).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
+    <div class="scan"><label class="big sbtn">Scan fighting art<input type="file" accept="image/*" capture="environment" class="faScan" data-sc="${sc}" hidden></label><label class="chip sbtn2">Choose photo<input type="file" accept="image/*" class="faScan" data-sc="${sc}" hidden></label></div>
+    <div class="pbar${(S.faScan||{}).busy?' on':''}" id="faBar"><i style="width:${Math.round(((S.faScan||{}).p||0)*100)}%"></i></div>
+    <p class="mute" id="faMsg" aria-live="polite" style="margin:6px 0 10px">${esc((S.faScan||{}).msg||'A scan fills the first empty slot. Check the result before you play.')}</p>
+    <div class="lines">${s.fa.map((v,i)=>`<div class="fa"><div class="row" style="flex-wrap:nowrap">${inp(sc,'fa.'+i,v,'Fighting art '+(i+1))}${v||(s.faT||[])[i]?`<button class="lh" data-faclr="${i}" data-sc="${sc}" aria-label="Clear fighting art ${i+1}" style="flex:none">×</button>`:''}</div>${v||(s.faT||[])[i]?inp(sc,'faT.'+i,(s.faT||[])[i]||'','Rules text from the card',true):''}</div>`).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
   </section>
   <section class="sec"><h2>Disorders <small>max 3</small></h2>
     <div class="lines">${s.dis.map((v,i)=>inp(sc,'dis.'+i,v,'Disorder')).join('')}</div>
@@ -623,6 +627,37 @@ $('#modal').addEventListener('click',e=>{
 });
 $('#modal').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const o=target(el.dataset.sc);if(!o)return;setP(o,k,el.value);save(el.dataset.sc)});
 
+const FA_NAMES=['Ambidextrous','Berserker','Clutch Fighter','Combo Master','Crazed','Crossarm Block','Double Dash','Extra Sense','Last Man Standing','Leader','Mighty Strike','Orator of Death','Rhythm Chaser','Strategist','Thrill Seeker','Timeless Eye','Tough','Tumble','Unconscious Fighter','King\'s Step','Red Fist','Swordsman\'s Promise','Zero Presence'];
+function setFa(msg,p,busy){S.faScan={msg,p,busy};const m=$('#faMsg');if(m)m.textContent=msg;const b=$('#faBar');if(b){b.classList.toggle('on',!!busy);b.firstElementChild.style.width=Math.round((p||0)*100)+'%'}}
+async function scanFA(file,id){
+  const s=S.surv[id];if(!s||!file)return;
+  s.faT=s.faT||['','',''];
+  const slot=s.fa.findIndex(v=>!v);
+  if(slot<0){setFa('All 3 fighting art slots are full. Clear one first (tap ×). A new fighting art replaces one of your choice.',0,false);return}
+  setFa('Preparing photo…',.05,true);
+  const put=(n,t)=>{s.fa[slot]=n;s.faT[slot]=(t||'').slice(0,600);save(id);S.faScan={msg:`Added “${n}” to slot ${slot+1}. Check the name and rules text.`,p:1,busy:false};render(true)};
+  try{
+    let ai=null;try{ai=await Promise.race([window.claude?.use?.('sample'),new Promise(r=>setTimeout(()=>r(null),1500))])}catch(e){}
+    if(ai){try{
+      setFa('Claude is reading the card…',.4,true);
+      const r=await ai.json('This is a photo of a Kingdom Death: Monster fighting art card. Answer with JSON only: {"n":"the fighting art name","t":"its full rules text, as printed"}. If it is not a fighting art card, answer {"n":""}.',{images:[file],modelTier:'default'});
+      if(r&&r.n)return put(String(r.n).trim().slice(0,60),String(r.t||'').trim());
+      return setFa('That doesn’t look like a fighting art card. Try again with the whole card in frame.',0,false);
+    }catch(e){if(e&&e.code==='rate_limited')return setFa('Claude is busy — wait a moment and try again.',0,false)}}
+    const c=await prep(file);
+    const w=await getOCR(m=>{if(m&&STEP[m.status])setFa(STEP[m.status],m.status==='recognizing text'?.5+.5*(m.progress||0):.1+.4*(m.progress||0),true)});
+    setFa('Reading the card…',.5,true);
+    const text=(await w.recognize(c)).data.text||'';
+    const lines=text.split('\n').map(l=>l.replace(/[|_~=«»“”"`]/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>1);
+    let best={s:0,n:'',i:-1};
+    lines.slice(0,10).forEach((l,i)=>{for(const c2 of [l,lines[i+1]?l+' '+lines[i+1]:''].filter(Boolean)){const a=norm(c2);if(a.length<3)continue;for(const g of FA_NAMES){const b=norm(g);const sc=1-lev(a,b)/Math.max(a.length,b.length);if(sc>best.s)best={s:sc,n:g,i}}}});
+    let name=best.s>=.7?best.n:'',start=best.s>=.7?best.i+1:0;
+    if(!name){const k=lines.slice(0,6).findIndex(l=>/^[A-Za-z][A-Za-z' -]{2,30}$/.test(l));if(k>=0){name=lines[k].replace(/\b\w/g,c3=>c3.toUpperCase());start=k+1}}
+    const body=lines.slice(start).filter(l=>!/^(secret )?fighting art$/i.test(l)&&(l.match(/[A-Za-z]/g)||[]).length>=3).join(' ');
+    if(!name)return setFa('Couldn’t read the fighting art name. Try again closer, flat and well lit, or type it in.',0,false);
+    put(name,body);
+  }catch(e){setFa('The card reader couldn’t start or read the photo. Check you’re online for the first scan, then try again.',0,false)}
+}
 /* ---------- showdown ---------- */
 const REF=`<p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation</b>.</p>
     <p><b>Spend move:</b> move once, up to your movement in spaces.</p>
@@ -643,7 +678,7 @@ function tableView(){
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
     ${saRow(id,s)}${hlRow(id,s)}
-    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
+    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${(s.faT||[])[i]?' — '+esc(s.faT[i]):''}</p>`:'').join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
   <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
 }
 function showdown(){
@@ -792,7 +827,7 @@ function printable(){
   <p><b>Courage</b> ${bx(9,s.courage,[3,9])} ${e((COUR.find(c=>c[0]===s.cAb)||[,''])[1])} &nbsp; <b>Understanding</b> ${bx(9,s.und,[3,9])} ${e((UND.find(c=>c[0]===s.uAb)||[,''])[1])}</p>
   <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${gstat(g)?`<small>${e(gstat(g))}</small>`:''}${g.rules?`<small>${e(g.rules)}</small>`:''}</div>`).join('')}</div>
   <p><b>Permanent injuries:</b> ${e((s.inj||[]).join(', ')||'—')}</p>
-  <p><b>Fighting arts:</b> ${e(s.fa.filter(Boolean).join(', ')||'—')}${s.noFA?' (cannot use)':''}</p>
+  <p><b>Fighting arts:</b>${s.noFA?' (cannot use)':''} ${s.fa.some(Boolean)?s.fa.map((v,i)=>v?`<br>${e(v)}${(s.faT||[])[i]?' — '+e(s.faT[i]):''}`:'').join(''):'—'}</p>
   <p><b>Disorders:</b> ${e(s.dis.filter(Boolean).join(', ')||'—')}</p>
   <p><b>Abilities &amp; impairments:</b> ${e(s.abil||'—')}${s.skip?' · skip next hunt':''}</p>
   <p><b>Once per lifetime:</b> ${e(s.opl||'—')}${s.reroll?' · reroll used':''}</p></section>`;
@@ -865,6 +900,7 @@ $('#app').addEventListener('click',e=>{
   if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
   if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
+  if(d.faclr!=null)return change(sc,o=>{o.fa[+d.faclr]='';o.faT=o.faT||['','',''];o.faT[+d.faclr]=''});
   if(d.gear!=null){S.gearI=+d.gear;return gearModal()}
   if(d.spend)return change(sc,o=>{o.sd[d.spend]=Math.max(0,(o.sd[d.spend]||0)-1)});
   if(d.act)return change(sc,o=>{if(d.act==='start'){o.sd.mv=1;o.sd.ac=1}else{o.sd.mv=0;o.sd.ac=0}});
@@ -887,7 +923,7 @@ $('#app').addEventListener('click',e=>{
   if(d.lv){S.listView=d.lv;try{localStorage.setItem('kdm-list',d.lv)}catch(e){}return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
   if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
-  if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';render(true);scrollTo(0,0);return}
+  if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';S.faScan=null;render(true);scrollTo(0,0);return}
   if(b.id==='back'){S.open=null;render(true);scrollTo(0,0);return}
   if(b.id==='newSurv'){const id=uid();S.surv[id]=defSurv();S.open=id;save(id);render(true);scrollTo(0,0);setTimeout(()=>$('[data-k="name"]')?.focus(),50);return}
   if(b.id==='del'){
@@ -904,7 +940,8 @@ $('#app').addEventListener('input',e=>{
   if(k==='name')$('#hdr').textContent=el.value||(el.dataset.sc==='set'?'Settlement':'Unnamed survivor');
 });
 $('#app').addEventListener('change',e=>{
-  const el=e.target;if(!el.classList.contains('injPick')||!el.value)return;
+  const el=e.target;
+  if(el.classList.contains('faScan')){const f=el.files[0];el.value='';scanFA(f,el.dataset.sc);return}if(!el.classList.contains('injPick')||!el.value)return;
   const r=INJMAP[el.value.toLowerCase()],sc=el.dataset.sc;if(!r)return;
   change(sc,o=>{o.inj=o.inj||[];o.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)+v;const f=r[4]||{};if(f.noSpend)o.noSpend=true;if(f.noFA)o.noFA=true;if(f.sa)o.sa[f.sa]=false;
     S.injMsg=Object.keys(r[3]).length?`Added ${r[0]} and applied ${effTxt(r[3])}.${r[4]?' Also: '+r[2].split(';').slice(1).join(';').trim():''}`.replace(/ Also: $/,''):`Added ${r[0]}: ${r[2]}.`});
