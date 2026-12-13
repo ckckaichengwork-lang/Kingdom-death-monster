@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Lantern ledger"><meta name="theme-color" content="#0d0d0c">
+<title>Lantern ledger</title>
+<meta name="claude:search" content="A phone-friendly campaign tracker for a dark fantasy survival board game, with a survivor record sheet and a settlement record sheet. Players add survivors, tap boxes for hunt XP, courage and understanding, step stats up and down, tick off timeline years, innovations, locations and quarries, fill a 3×3 gear grid, and run showdowns with act tokens, survival actions and a monster tracker. Stark black and bone-white look with a lantern-gold accent, like a printed record sheet turned into an app. Also known as a campaign sheet, character sheet or survivor tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+:root{color-scheme:light;--bg:#f7f6f2;--card:#fff;--ink:#151514;--mute:#6b6a65;--line:#d9d6ce;--gold:#b07a0c;--goldbg:#fbefd2;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d0d0c;--card:#181816;--ink:#ece9e1;--mute:#9a978e;--line:#2e2d29;--gold:#e9b23a;--goldbg:#2c2210;--red:#ff7a70}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d0d0c;--card:#181816;--ink:#ece9e1;--mute:#9a978e;--line:#2e2d29;--gold:#e9b23a;--goldbg:#2c2210;--red:#ff7a70}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header.top{background:#0d0d0c;color:#ece9e1;padding:calc(env(safe-area-inset-top) + 10px) 14px 12px}
+.hrow{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
+.htxt{flex:1}
+header.top h1{font-size:28px}
+header.top p{margin:2px 0 0;color:#a9a59b;font-size:14px}
+.lantern{width:52px;height:52px;flex:none}
+.hctl{display:flex;gap:6px;align-items:center;--claude-color:#ece9e1;--claude-background:#232320;--claude-height:44px;--claude-radius:12px}
+.hctl button{background:#232320;color:#ece9e1;border-radius:12px;min-width:44px;height:44px;font:600 16px Inter,sans-serif}
+.hctl button.on{color:#ffd66b}
+header.slim .lantern,header.slim #sub{display:none}header.slim h1{font-size:22px}header.slim #sync{margin-top:2px}
+#sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#a9a59b;margin-top:6px}
+#sync i{width:8px;height:8px;border-radius:50%;background:#6b6a65;display:inline-block}
+#sync.on i{background:#7ad48a}#sync.local i{background:#e9b23a}
+</style>
+<header class="top" id="top"><div class="hrow">
+<svg class="lantern" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="g"><stop offset="0" stop-color="#ffd66b" stop-opacity=".9"/><stop offset=".45" stop-color="#e9b23a" stop-opacity=".25"/><stop offset="1" stop-color="#e9b23a" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="58" r="48" fill="url(#g)"/><path d="M50 8v10M40 18h20l-4 8H44z" stroke="#ece9e1" stroke-width="3" fill="none"/><path d="M38 28h24l6 12v30l-6 10H38l-6-10V40z" fill="none" stroke="#ece9e1" stroke-width="3"/><path d="M50 44c6 7 6 14 0 20-6-6-6-13 0-20z" fill="#ffd66b"/></svg>
+<div class="htxt"><h1 id="hdr">Lantern ledger</h1><p id="sub">Survivors, showdowns and settlement</p>
+<span id="sync"><i></i><span>Connecting…</span></span></div>
+<div class="hctl"><button id="tsz" aria-label="Text size">Aa</button><button id="fs" hidden aria-label="Full screen">⛶</button><claude-share></claude-share></div>
+</div></header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:16px 14px calc(env(safe-area-inset-bottom) + 96px)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.sec h2{font-size:24px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h2 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.mute{color:var(--mute);font-size:14px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px;background:var(--card);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.gold.on{background:var(--gold);border-color:var(--gold);color:#111}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.step button{width:44px;height:44px;font-size:22px;color:var(--mute)}
+.step button:active{background:var(--goldbg)}
+.step output{min-width:38px;text-align:center;font:600 20px Inter,sans-serif}
+.boxes{display:flex;flex-wrap:wrap;gap:5px}
+.bx{width:30px;height:34px;border:2px solid var(--line);border-radius:6px;background:var(--card);position:relative}
+.bx.ms{border-color:var(--ink);border-width:3px}
+.bx.on{background:var(--ink);border-color:var(--ink)}
+.bx.ms.on{background:var(--gold);border-color:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend b{color:var(--ink);font-weight:600}
+.legend .hit{color:var(--gold);font-weight:600}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.tog span.ck{width:26px;height:26px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center;flex:none}
+.tog.on span.ck{background:var(--ink)}
+.tog.on span.ck::after{content:"";width:10px;height:6px;border:solid var(--bg);border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px)}
+</style>
+<main id="app"><noscript><section class="sec"><h2>Open this in Safari</h2><p>This preview doesn’t run the tracker. Open the file in a full web browser such as Safari or Chrome, then use Share › Add to Home Screen to keep it as an app.</p></section></noscript><p class="mute" id="ld">Loading…</p></main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#0d0d0c;display:grid;grid-template-columns:1fr 1fr 1fr;padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);gap:8px;z-index:5}
+nav.tabs button{color:#a9a59b;min-height:52px;border-radius:12px;font:600 15px Inter,sans-serif}
+nav.tabs button.on{background:#232320;color:#ffd66b}
+.slist{display:grid;gap:10px}
+.scard{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%}
+.scard h3{font-size:22px}
+.scard .st{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.scard .st b{color:var(--ink)}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--goldbg);color:var(--gold);align-self:start}
+.tag.dead{background:var(--line);color:var(--mute)}
+.scard.isdead{opacity:.6}
+.add{width:100%;min-height:52px;border:2px dashed var(--line);border-radius:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
+.big{background:var(--ink);color:var(--bg);border-radius:12px;min-height:48px;padding:0 18px;font-weight:600}
+.back{color:var(--gold);font-weight:600;min-height:44px;padding:0 4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.stat .step button{width:36px}
+.loc{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.loc:first-of-type{border-top:0}
+.loc h3{font-size:20px}
+.lh{width:44px;height:44px;border:2px solid var(--ink);border-radius:8px;font-weight:700;font-size:14px}
+.lh.h{border-width:4px}
+.lh.on{background:var(--red);border-color:var(--red);color:#fff}
+.arm{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;padding:10px 0;border-top:1px solid var(--line);width:100%;font-size:14px}
+.opt .rd{width:24px;height:24px;border:2px solid var(--ink);border-radius:50%;margin-top:2px}
+.opt.on .rd{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 4px var(--card)}
+.lines{display:grid;gap:8px}
+.tl{display:grid;grid-template-columns:44px 30px minmax(0,1fr);align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}
+.tl .yr{font-weight:700;font-size:15px;text-align:center}
+.tl .ev{font-size:14px}
+.tl .ev b{font-weight:600}
+.tl .ev .neme{color:var(--red)}
+.tl .ev input{margin-top:4px;padding:6px 10px;font-size:16px}
+.tl.now{background:var(--goldbg);border-radius:10px;border-top-color:transparent}
+.tl.done .ev{color:var(--mute)}
+.bxbtn{width:44px;height:44px;display:grid;place-items:center}
+.tag2{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px}
+.tag2 button{width:28px;height:28px;border-radius:50%;color:var(--mute);font-size:18px}
+.pr{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pr .chip{justify-content:center;font-size:14px;padding:8px}
+.danger{color:var(--red);font-weight:600;min-height:44px}
+.insane{color:var(--red);font-weight:700;font-size:13px}
+.sample{font-size:12px;color:var(--mute)}
+</style>
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1c1c1a;padding:6px;border-radius:12px}
+.g{aspect-ratio:1;background:#2a2a27;color:#ece9e1;border-radius:8px;border:4px solid #2a2a27;padding:6px;text-align:center;display:grid;place-items:center;font-size:13px;font-weight:600;line-height:1.15;overflow:hidden;overflow-wrap:anywhere}
+.g.empty{color:#5d5b55;font:28px Marcellus,serif}
+.g small{display:block;font-weight:400;font-size:11px;color:#a9a59b;margin-top:3px}
+.a-red{--c:#e0483e}.a-green{--c:#4fb35a}.a-blue{--c:#3d7be0}
+#modal{position:fixed;inset:0;background:#000a;z-index:9;display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#modal .pane{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:88vh;overflow:auto}
+#modal h2{font-size:24px;margin-bottom:12px}
+.affr{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.affr .chips{gap:6px}.affr .chip{padding:6px 10px;min-height:40px;font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c,transparent);border:1px solid var(--line)}
+.sdc h2 .tag{font:600 12px Inter,sans-serif}
+.tok{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.tk{border-radius:14px;padding:10px;display:grid;justify-items:center;gap:4px;border:2px solid var(--line);font-size:13px;color:var(--mute)}
+.tk b{font:700 30px Inter,sans-serif;color:var(--ink)}
+.tk.has{border-color:var(--gold);background:var(--goldbg)}
+.tk button{background:var(--ink);color:var(--bg);border-radius:10px;min-height:44px;width:100%;font-weight:600;font-size:14px}
+.tk button:disabled{opacity:.3}
+.actbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.actbar button{min-height:48px;border-radius:12px;font-weight:600;border:2px solid var(--ink)}
+.actbar .go{background:var(--gold);border-color:var(--gold);color:#111}
+.sab{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sab button{border:2px solid var(--gold);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:14px}
+.sab button:disabled{opacity:.3;border-color:var(--line)}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.mini .stat{font-size:12px}.mini .step button{width:34px;height:40px}.mini output{font-size:17px;min-width:30px}
+.eff{font-weight:700;color:var(--gold)}
+.hl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center;font-size:12px;color:var(--mute)}
+.hl .lh{width:100%;height:36px;font-size:12px}
+.hl .av{font:700 16px Inter,sans-serif;color:var(--ink)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--gold)}
+.ref p{margin:0 0 8px;font-size:14px}.ref b{font-weight:600}
+.ft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:8px 0}
+.ft div{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;color:var(--mute)}.ft b{display:block;font:700 20px Inter,sans-serif;color:var(--ink)}
+.round{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+<style>
+@media(min-width:760px){main{max-width:1240px}.paper,.ptop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}}
+.vt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.vt button{min-height:44px;border-radius:10px;font-weight:600;color:var(--mute)}.vt button.on{background:var(--ink);color:var(--bg)}
+.mrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+.party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-bottom:14px}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.tc.act{border:2px solid var(--gold)}
+.tc h3{font-size:22px}
+.tcs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tct button{min-height:52px;border-radius:12px;border:2px solid var(--line);font-weight:600;font-size:14px;line-height:1.1}
+.tct button b{display:block;font-size:20px}
+.tct .has{border-color:var(--gold);background:var(--goldbg)}
+.tct button:disabled{opacity:.35}
+.tct .go{background:var(--gold);border-color:var(--gold);color:#111}
+.lhph{height:36px}body.lg .lhph{height:46px}.tc .sab{margin-top:0}.tc .hl{margin-top:0}
+.effl{margin:0;font-size:14px;color:var(--mute)}.effl b{color:var(--ink)}
+body.lg{font-size:18px}
+body.lg .step button{width:50px;height:52px;font-size:26px}body.lg .stat .step button{width:44px}
+body.lg .step output{font-size:24px;min-width:44px}
+body.lg .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.lg .chip{font-size:17px;min-height:50px}
+body.lg .mute,body.lg .effl,body.lg .stat{font-size:16px}
+body.lg .sec h2{font-size:28px}body.lg .tc h3{font-size:26px}
+body.lg input,body.lg textarea{font-size:18px}
+body.lg .tl .ev,body.lg .opt,body.lg .tog,body.lg .ref p{font-size:17px}
+body.lg .bx{width:36px;height:42px}
+body.lg .tk b{font-size:36px}body.lg .tct button{min-height:60px;font-size:16px}body.lg .tct button b{font-size:24px}
+body.lg .sab button{font-size:17px;min-height:52px}
+body.lg .hl{font-size:14px}body.lg .hl .lh{height:46px;font-size:15px}body.lg .hl .av{font-size:20px}
+body.lg .legend{font-size:15px}body.lg nav.tabs button{font-size:17px;min-height:58px}
+body.lg .scard h3{font-size:26px}body.lg .scard .st{font-size:15px}
+</style>
+<nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
+<div id="modal"><div class="pane" id="mpane"></div></div>
+
+<script>
+window.addEventListener('error',e=>{const a=document.getElementById('app');if(a&&/Loading/.test(a.textContent))a.innerHTML='<section class="sec"><h2>Couldn’t start</h2><p class="mute">Please screenshot this and send it to Claude:</p><pre style="white-space:pre-wrap;font-size:13px"></pre></section>',a.querySelector('pre').textContent=(e.message||'Unknown error')+' @ line '+(e.lineno||'?')});
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const TIMELINE={1:[['s','First Day'],['b','Returning Survivors']],2:[['b','Endless Screams']],4:[['n',"Butcher Lvl 1"]],5:[['b','Hands of Heat']],6:[['b','Armored Strangers']],7:[['b','Phoenix Feather']],9:[['n',"King's Man Lvl 1"]],11:[['b','Regal Visit']],12:[['b','Principle: Conviction']],13:[['n','The Hand Lvl 1']],16:[['n','Butcher Lvl 2']],19:[['n',"King's Man Lvl 2"]],20:[['b','Watched']],23:[['n','Butcher Lvl 3']],25:[['n','Watcher']],28:[['n',"King's Man Lvl 3"]],30:[['n','Gold Smoke Knight']]};
+const MILESTONES=[['child','First child is born','Principle: New Life'],['death1','First time death count is updated','Principle: Death'],['pop15','Population reaches 15','Principle: Society'],['innov5','Settlement has 5 innovations','Hooded Knight'],['pop0','Population reaches 0','Game Over']];
+const LOCS=['Lantern Hoard','Bone Smith','Skinnery','Organ Grinder','Catarium','Weapon Crafter','Leather Worker','Stone Circle','Barber Surgeon','Plumery','Blacksmith','Mask Maker'];
+const QUARRIES=['White Lion','Screaming Antelope','Phoenix'];
+const PRINC=[['newLife','New Life','Protect the Young','Survival of the Fittest'],['death','Death','Cannibalize','Graves'],['society','Society','Collective Toil','Accept Darkness'],['conviction','Conviction','Barbaric','Romantic']];
+const SA=['Dodge','Encourage','Surge','Dash','Endure'];
+const STATS=[['mov','Movement'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
+const PARTS=[['head','Head',false],['arms','Arms',true],['body','Body',true],['waist','Waist',true],['legs','Legs',true]];
+const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or intimidate."],['prepared','Prepared','Add Hunt XP to your roll when determining a straggler.'],['matchmaker','Matchmaker','Spend 1 endeavor to trigger Intimacy story event.']];
+const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
+
+const defSet=()=>({name:'',limit:1,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
+const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
+const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'survivors',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
+const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
+const SDTOK=[['acc','Acc'],['str','Str'],['eva','Eva'],['luck','Luck'],['spd','Spd'],['mov','Mov']];
+const AFF=['','red','green','blue'],SIDES=['Top','Right','Bottom','Left'];
+const fill=(d,o)=>{for(const k in d){if(o[k]===undefined)o[k]=d[k];else if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])&&typeof o[k]==='object')fill(d[k],o[k])}return o};
+
+const S={set:defSet(),mon:defMon(),surv:{},tab:'surv',open:null,filter:'alive',confirmDel:false,gearI:null,sdView:'table'};
+try{S.sdView=localStorage.getItem('kdm-view')||'table';document.body.classList.toggle('lg',localStorage.getItem('kdm-big')!=='0')}catch(e){document.body.classList.add('lg')}
+let db=null,mode='wait';const pending={},timers={};
+
+function getP(o,p){return p.split('.').reduce((a,k)=>a?.[k],o)}
+function setP(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null||typeof a[ks[i]]!=='object')a[ks[i]]={};a=a[ks[i]]}a[ks[ks.length-1]]=v}
+function target(scope){return scope==='set'?S.set:scope==='mon'?S.mon:S.surv[scope]}
+
+function save(scope){
+  const key=scope==='set'?'settlement':scope==='mon'?'monster':scope;
+  pending[key]=true;clearTimeout(timers[key]);
+  timers[key]=setTimeout(async()=>{
+    try{
+      if(db){
+        if(key==='settlement')await db.doc('settlement/main').set(clone(S.set));
+        else if(key==='monster')await db.doc('showdown/monster').set(clone(S.mon));
+        else if(S.surv[key])await db.doc('survivors/'+key).set(clone(S.surv[key]));
+      }else localSave();
+    }catch(e){setSync('err','Couldn’t save — check connection')}
+    pending[key]=false;
+  },500);
+}
+function localSave(){try{localStorage.setItem('kdm-ledger',JSON.stringify({set:S.set,mon:S.mon,surv:S.surv}))}catch(e){}}
+function localLoad(){try{const d=JSON.parse(localStorage.getItem('kdm-ledger')||'null');if(d){S.set=fill(defSet(),d.set||{});S.mon=fill(defMon(),d.mon||{});for(const k in d.surv||{})S.surv[k]=fill(defSurv(),d.surv[k])}}catch(e){}}
+
+function setSync(cls,txt){const e=$('#sync');e.className=cls;e.lastElementChild.textContent=txt}
+
+/* ---------- widgets ---------- */
+const stepper=(scope,p,v)=>`<div class="step"><button data-step="${p}" data-d="-1" data-sc="${scope}" aria-label="minus">−</button><output>${esc(v)}</output><button data-step="${p}" data-d="1" data-sc="${scope}" aria-label="plus">+</button></div>`;
+const boxes=(scope,p,n,v,ms)=>`<div class="boxes">${Array.from({length:n},(_,i)=>`<button class="bx${ms.includes(i+1)?' ms':''}${i<v?' on':''}" data-box="${p}" data-i="${i+1}" data-sc="${scope}" aria-label="${i+1}"></button>`).join('')}</div>`;
+const tog=(scope,p,on,label)=>`<button class="tog${on?' on':''}" data-tog="${p}" data-sc="${scope}"><span class="ck"></span>${label}</button>`;
+const inp=(scope,p,v,ph,ta)=>ta?`<textarea rows="3" data-k="${p}" data-sc="${scope}" placeholder="${esc(ph)}">${esc(v)}</textarea>`:`<input data-k="${p}" data-sc="${scope}" value="${esc(v)}" placeholder="${esc(ph)}">`;
+
+/* ---------- survivors ---------- */
+function list(){
+  const all=Object.entries(S.surv).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
+  const f=S.filter;
+  const shown=all.filter(([,s])=>f==='all'||(f==='alive'&&!s.dead)||(f==='dead'&&s.dead)||(f==='hunt'&&s.hunt&&!s.dead));
+  const alive=all.filter(([,s])=>!s.dead).length,hunting=all.filter(([,s])=>s.hunt&&!s.dead).length;
+  return `<button class="add" id="newSurv">+ New survivor</button>
+  <div class="chips" style="margin-bottom:12px">${[['alive','Alive '+alive],['hunt','Hunting party '+hunting+'/4'],['dead','Fallen'],['all','All']].map(([k,l])=>`<button class="chip${f===k?' on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  <div class="slist">${shown.length?shown.map(([id,s])=>{
+    const ret=s.xp>=16;
+    return `<button class="scard${s.dead?' isdead':''}" data-open="${id}"><h3>${esc(s.name||'Unnamed survivor')}${s.sex?` <span class="mute">${esc(s.sex)}</span>`:''}</h3>
+    <span class="tag${s.dead?' dead':''}">${s.dead?'Fallen':ret?'Retired':s.hunt?'Hunting':'XP '+s.xp}</span>
+    <div class="st"><span>Survival <b>${s.survival}</b></span><span>Insanity <b>${s.insanity}</b></span><span>Mov <b>${s.mov}</b></span><span>Acc <b>${s.acc}</b></span><span>Str <b>${s.str}</b></span><span>Eva <b>${s.eva}</b></span><span>Luck <b>${s.luck}</b></span><span>Spd <b>${s.spd}</b></span>${s.wpType?`<span>${esc(s.wpType)} <b>${s.wp}</b></span>`:''}</div></button>`}).join(''):`<p class="mute">No survivors here yet. Tap “New survivor” to add the first.</p>`}</div>`;
+}
+
+function sheet(){
+  const s=S.surv[S.open],sc=S.open;
+  if(!s)return list();
+  const insane=s.insanity>=3;
+  return `<div class="row between" style="margin-bottom:10px"><button class="back" id="back">‹ All survivors</button>${tog(sc,'hunt',s.hunt,'Hunting')}</div>
+  <div class="ptop"><section class="sec">
+    ${inp(sc,'name',s.name,'Survivor name')}
+    <p class="mute" style="margin:6px 0 10px">When you name your survivor, gain +1 survival.</p>
+    <div class="row">${['M','F'].map(x=>`<button class="chip${s.sex===x?' on':''}" data-set="sex" data-v="${x}" data-sc="${sc}">${x}</button>`).join('')}<span style="flex:1"></span>${tog(sc,'dead',s.dead,'Fallen')}</div>
+  </section>
+
+  <section class="sec"><h2>Hunt XP <small>${s.xp>=16?'Retired':s.xp+' / 16'}</small></h2>
+    ${boxes(sc,'xp',16,s.xp,[2,6,10,15,16])}
+    <div class="legend">${[[2,'Age'],[6,'Age'],[10,'Age'],[15,'Age'],[16,'Retired']].map(([n,l])=>`<span class="${s.xp>=n?'hit':''}">${n} · ${l}</span>`).join('')}</div>
+  </section></div>
+  <div class="paper"><div>
+
+  <section class="sec"><h2>Survival</h2>
+    <div class="row between">${stepper(sc,'survival',s.survival)}${tog(sc,'noSpend',s.noSpend,'Cannot spend survival')}</div>
+    <div class="chips" style="margin-top:12px">${SA.map(a=>`<button class="chip gold${s.sa[a]?' on':''}" data-tog="sa.${a}" data-sc="${sc}">${a}</button>`).join('')}</div>
+  </section>
+
+  <section class="sec"><h2>Attributes</h2>
+    <div class="stats">${STATS.map(([k,l])=>`<div class="stat">${stepper(sc,k,s[k])}${l}</div>`).join('')}</div>
+  </section>
+
+  <section class="sec"><h2>Brain ${insane?'<span class="insane">Insane</span>':''}</h2>
+    <div class="row between"><div class="row"><span class="mute">Insanity</span>${stepper(sc,'insanity',s.insanity)}</div>${tog(sc,'brain',s.brain,'Light injury')}</div>
+    <p class="mute" style="margin:8px 0 0">If your insanity is 3+, you are insane.</p>
+  </section>
+
+  <section class="sec"><h2>Hit locations <small>armor · L · H</small></h2>
+    ${PARTS.map(([k,l,hasL])=>`<div class="loc"><div><h3>${l}</h3><span class="mute" style="font-size:12px">Heavy injury: knocked down</span></div>
+      <div class="arm">${stepper(sc,k+'.a',s[k].a)}</div>
+      ${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${sc}">L</button>`:'<span></span>'}
+      <button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${sc}">H</button></div>`).join('')}
+  </section>
+
+  <section class="sec"><h2>Gear grid <small>tap a slot to edit</small></h2>${gearGrid(s,sc)}</section>
+  </div><div>
+  <section class="sec"><h2>Weapon proficiency</h2>
+    ${inp(sc,'wpType',s.wpType,'Type — select before hunt')}
+    <div style="margin-top:10px">${boxes(sc,'wp',9,s.wp,[3,9])}</div>
+    <div class="legend"><span class="${s.wp>=3?'hit':''}">3 · Specialist</span><span class="${s.wp>=9?'hit':''}">9 · Master</span></div>
+  </section>
+
+
+  <section class="sec two">
+    <div><h2>Courage</h2>${boxes(sc,'courage',9,s.courage,[3,9])}
+      <div class="legend"><span class="${s.courage>=3?'hit':''}">3 · Bold</span><span class="${s.courage>=9?'hit':''}">9 · See the Truth</span></div>
+      <div style="margin-top:8px">${COUR.map(([k,n,d])=>`<button class="opt${s.cAb===k?' on':''}" data-pick="cAb" data-v="${k}" data-sc="${sc}"><span class="rd"></span><span><b>${n}:</b> ${d}</span></button>`).join('')}</div></div>
+    <div><h2>Understanding</h2>${boxes(sc,'und',9,s.und,[3,9])}
+      <div class="legend"><span class="${s.und>=3?'hit':''}">3 · Insight</span><span class="${s.und>=9?'hit':''}">9 · White Secret</span></div>
+      <div style="margin-top:8px">${UND.map(([k,n,d])=>`<button class="opt${s.uAb===k?' on':''}" data-pick="uAb" data-v="${k}" data-sc="${sc}"><span class="rd"></span><span><b>${n}:</b> ${d}</span></button>`).join('')}</div></div>
+  </section>
+
+  <section class="sec"><h2>Fighting arts <small>max 3</small></h2>
+    <div class="lines">${s.fa.map((v,i)=>inp(sc,'fa.'+i,v,'Fighting art')).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
+  </section>
+  <section class="sec"><h2>Disorders <small>max 3</small></h2>
+    <div class="lines">${s.dis.map((v,i)=>inp(sc,'dis.'+i,v,'Disorder')).join('')}</div>
+  </section>
+  <section class="sec"><h2>Abilities &amp; impairments</h2>
+    ${inp(sc,'abil',s.abil,'One per line',true)}${tog(sc,'skip',s.skip,'Skip next hunt')}
+  </section>
+  <section class="sec"><h2>Once per lifetime</h2>
+    ${inp(sc,'opl',s.opl,'Notes',true)}${tog(sc,'reroll',s.reroll,'Reroll used')}
+  </section></div></div>
+  <button class="danger" id="del">${S.confirmDel?'Tap again to delete this survivor for good':'Delete survivor'}</button>`;
+}
+
+/* ---------- gear ---------- */
+function gearGrid(s,sc,ro){
+  return `<div class="grid">${s.gear.map((g,i)=>{
+    const a=g.aff||[],st=['top','right','bottom','left'].map((side,j)=>a[j]?`border-${side}-color:${({red:'#e0483e',green:'#4fb35a',blue:'#3d7be0'})[a[j]]}`:'').filter(Boolean).join(';');
+    return `<button class="g${g.n?'':' empty'}" ${ro?'':`data-gear="${i}" data-sc="${sc}"`} style="${st}">${g.n?`<span>${esc(g.n)}${g.note?`<small>${esc(g.note)}</small>`:''}</span>`:'G'}</button>`}).join('')}</div>`;
+}
+function gearModal(){
+  const s=S.surv[S.open],i=S.gearI;if(!s||i==null){$('#modal').className='';return}
+  const g=s.gear[i],sc=S.open;
+  $('#mpane').innerHTML=`<div class="row between"><h2>Slot ${i+1}</h2><button class="back" data-close>Done</button></div>
+  <div class="lines">${inp(sc,'gear.'+i+'.n',g.n,'Gear card name')}${inp(sc,'gear.'+i+'.note',g.note,'Keywords, stats, notes',true)}</div>
+  <p class="mute" style="margin:12px 0 0">Affinities on each edge</p>
+  ${SIDES.map((n,j)=>`<div class="affr"><span>${n}</span><div class="chips">${AFF.map(c=>`<button class="chip${(g.aff[j]||'')===c?' on':''}" data-aff="${j}" data-v="${c}"><span class="dot${c?' a-'+c:''}"></span>${c||'None'}</button>`).join('')}</div></div>`).join('')}
+  <div class="row between" style="margin-top:16px"><button class="danger" data-clear>Clear slot</button><button class="big" data-close>Done</button></div>`;
+  $('#modal').className='on';
+}
+$('#modal').addEventListener('click',e=>{
+  if(e.target.id==='modal'){S.gearI=null;$('#modal').className='';return render(true)}
+  const b=e.target.closest('button');if(!b)return;
+  const s=S.surv[S.open],g=s?.gear[S.gearI];if(!g)return;
+  if(b.hasAttribute('data-close')){S.gearI=null;$('#modal').className='';return render(true)}
+  if(b.hasAttribute('data-clear')){s.gear[S.gearI]={n:'',note:'',aff:['','','','']};save(S.open);return gearModal()}
+  if(b.dataset.aff){g.aff=g.aff||['','','',''];g.aff[+b.dataset.aff]=b.dataset.v;save(S.open);gearModal()}
+});
+$('#modal').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const o=target(el.dataset.sc);if(!o)return;setP(o,k,el.value);save(el.dataset.sc)});
+
+/* ---------- showdown ---------- */
+const REF=`<p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation</b>.</p>
+    <p><b>Spend move:</b> move once, up to your movement in spaces.</p>
+    <p><b>Spend activation:</b> attack, activate gear, terrain or special rules.</p>
+    <p>At the end of your act, lose any unspent tokens.</p>
+    <p><b>Dodge:</b> avoid the damage from a hit. <b>Dash:</b> gain +1 move and use it at once. <b>Surge:</b> gain +1 activation and use it at once. <b>Encourage:</b> call out to a fellow survivor; they stand if knocked down.</p>
+    <p><b>Fist &amp; Tooth</b> (unarmed, melee): speed 2 · accuracy 8+ · strength 0. <b>Deadly:</b> +1 luck when you attack with it.</p>`;
+const vt=()=>`<div class="vt"><button data-view="table" class="${S.sdView==='table'?'on':''}">Whole party</button><button data-view="detail" class="${S.sdView==='detail'?'on':''}">Detailed</button></div>`;
+const saRow=(id,s)=>{const c=!s.noSpend&&s.survival>0;return `<div class="sab">${SA.filter(a=>s.sa[a]).map(a=>`<button data-sa="${a}" data-sc="${id}" ${c?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions</span>'}</div>`};
+const hlRow=(id,s)=>`<div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>`;
+function tableView(){
+  const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
+  return `${vt()}<section class="sec"><div class="row between"><div><h2 style="margin:0">${esc(m.name||'Monster')} <small>Lvl ${m.lvl}</small></h2><span class="mute">Round ${m.round} · ${sv?'Survivors’ turn':'Monster’s turn'}</span></div><button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>
+  <div class="mrow">${[['ai','AI deck'],['disc','Wounds'],['tough','Toughness']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div>
+  <details><summary>Monster tokens</summary><div class="mrow">${[...MSTATS,['dmg','Damage']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div></details></section>
+  <div class="party">${party.map(([id,s])=>{const d=s.sd,t=k=>{const v=d[k]||0;return v?`<span class="eff">${v>0?'+':''}${v}</span>`:''};
+    return `<section class="tc${d.mv||d.ac?' act':''}"><div class="row between"><h3>${esc(s.name||'Unnamed survivor')}</h3><span class="mute">${s.insanity>=3?'<span class="insane">Insane</span> ':''}${s.survival>S.set.limit?'<span class="insane">Over limit</span> ':''}XP ${s.xp}</span></div>
+    <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
+    <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
+    ${saRow(id,s)}${hlRow(id,s)}
+    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p></section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
+  <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
+}
+function showdown(){
+  if(S.sdView==='table')return tableView();
+  const m=S.mon,party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
+  const sv=m.phase==='survivors';
+  return `${vt()}<section class="sec"><div class="round"><div><h2 style="margin:0">Round ${m.round}</h2><span class="mute">${sv?'Survivors’ turn':'Monster’s turn'}</span></div>
+    <button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>
+    <p class="mute" style="margin:10px 0 0">Starting the survivors’ turn gives every hunter 1 move and 1 activation. Ending it clears unspent tokens.</p></section>
+
+  <section class="sec"><h2>${esc(m.name||'Monster')} <small>Level ${m.lvl}</small></h2>
+    ${inp('mon','name',m.name,'Monster name')}
+    <div class="chips" style="margin:10px 0">${[1,2,3,4].map(l=>`<button class="chip${m.lvl===l?' on':''}" data-set="lvl" data-v="${l}" data-sc="mon">Lvl ${l}</button>`).join('')}</div>
+    <div class="stats">
+      <div class="stat">${stepper('mon','ai',m.ai)}AI deck (wounds left)</div>
+      <div class="stat">${stepper('mon','disc',m.disc)}Wounds dealt</div>
+      <div class="stat">${stepper('mon','tough',m.tough)}Toughness</div>
+    </div>
+    <details><summary>Monster tokens &amp; modifiers</summary>
+      <div class="mini">${MSTATS.map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}<div class="stat">${stepper('mon','dmg',m.dmg)}Damage</div></div>
+      <div style="margin-top:10px">${inp('mon','notes',m.notes,'Traits, moods, persistent injuries',true)}</div>
+    </details>
+    <button class="back" id="newShow" style="margin-top:6px">${S.confirmDel==='show'?'Tap again: reset round, tokens and monster counts':'New showdown'}</button>
+  </section>
+
+  ${party.length?party.map(([id,s])=>{
+    const d=s.sd,canSpend=!s.noSpend&&s.survival>0;
+    const eff=k=>{const t=d[k]||0;return t?` <span class="eff">${t>0?'+':''}${t}</span>`:''};
+    return `<section class="sec sdc"><h2>${esc(s.name||'Unnamed survivor')} ${s.insanity>=3?'<span class="insane">Insane</span>':''}<small>XP ${s.xp}</small></h2>
+    <div class="row between"><div class="row"><span class="mute">Survival</span>${stepper(id,'survival',s.survival)}</div><div class="row"><span class="mute">Insanity</span>${stepper(id,'insanity',s.insanity)}</div></div>
+    <p class="mute" style="margin:6px 0 0">Survival limit ${S.set.limit}${s.survival>S.set.limit?' — <b style="color:var(--red)">over limit</b>':''}${s.noSpend?' · cannot spend survival':''}</p>
+    <div class="tok">
+      <div class="tk${d.mv?' has':''}">Move<b>${d.mv}</b><button data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Spend · move up to ${s.mov+(d.mov||0)}</button></div>
+      <div class="tk${d.ac?' has':''}">Activation<b>${d.ac}</b><button data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Spend · attack / use</button></div>
+    </div>
+    <div class="actbar"><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
+    <div class="sab">${SA.filter(a=>s.sa[a]).map(a=>`<button data-sa="${a}" data-sc="${id}" ${canSpend?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions unlocked</span>'}</div>
+    <div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>
+    <details><summary>Stats &amp; tokens</summary>
+      <p class="mute" style="margin:0">Base ${STATS.map(([k,l])=>`${l.slice(0,3)} <b style="color:var(--ink)">${s[k]}</b>${eff(k==='mov'?'mov':k)}`).join(' · ')}</p>
+      <div class="mini">${SDTOK.map(([k,l])=>`<div class="stat">${stepper(id,'sd.'+k,d[k]||0)}${l} token</div>`).join('')}</div>
+    </details>
+    <details><summary>Gear grid</summary>${gearGrid(s,id,true)}<p class="mute">Edit gear on the survivor’s sheet.</p></details>
+    </section>`}).join(''):`<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting” for up to four survivors.</p></section>`}
+
+  <section class="sec ref"><h2>Survivor’s act</h2>
+    <p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation</b>.</p>
+    <p><b>Spend move:</b> move once, up to your movement in spaces.</p>
+    <p><b>Spend activation:</b> attack, activate gear, terrain or special rules.</p>
+    <p>At the end of your act, lose any unspent tokens.</p>
+    <h2 style="margin-top:14px">Survival actions</h2>
+    <p><b>Dodge:</b> avoid the damage from a hit. <b>Dash:</b> gain +1 move and use it at once. <b>Surge:</b> gain +1 activation and use it at once. <b>Encourage:</b> call out to a fellow survivor; they stand if knocked down.</p>
+    <h2 style="margin-top:14px">Fist &amp; Tooth</h2>
+    <p class="mute">Unarmed — every survivor can always use it. Melee.</p>
+    <div class="ft"><div><b>2</b>Speed</div><div><b>8+</b>Accuracy</div><div><b>0</b>Strength</div></div>
+    <p><b>Deadly:</b> +1 luck when you attack with this weapon.</p>
+  </section>`;
+}
+
+/* ---------- settlement ---------- */
+function settlement(){
+  const t=S.set,sc='set';
+  const alive=Object.values(S.surv).filter(s=>!s.dead).length;
+  let now=0;for(let y=1;y<=36;y++)if(!t.years[y]){now=y;break}
+  return `<section class="sec">
+    ${inp(sc,'name',t.name,'Settlement name')}
+    <p class="mute" style="margin:6px 0 12px">When the settlement is named for the first time, returning survivors gain +1 survival.</p>
+    <div class="stats">
+      <div class="stat">${stepper(sc,'limit',t.limit)}Survival limit</div>
+      <div class="stat">${stepper(sc,'deaths',t.deaths)}Death count</div>
+      <div class="stat"><div class="step" style="justify-content:center;height:46px"><output>${alive}</output></div>Population</div>
+    </div>
+    <p class="mute" style="margin:10px 0 0">Population counts living survivors. Lantern year ${now||'36 done'}.</p>
+  </section>
+
+  <section class="sec"><h2>Timeline <small>every year: settlement event</small></h2>
+    ${Array.from({length:36},(_,i)=>{const y=i+1,ev=TIMELINE[y]||[];return `<div class="tl${y===now?' now':''}${t.years[y]?' done':''}">
+      <button class="bxbtn" data-tog="years.${y}" data-sc="${sc}" aria-label="Year ${y} done"><span class="bx${t.years[y]?' on':''}" style="width:26px;height:26px"></span></button>
+      <span class="yr">${y}</span>
+      <div class="ev">${ev.map(([k,n])=>k==='n'?`<b class="neme">⚔ Nemesis: ${n}</b>`:k==='b'?`<b>📖 ${n}</b>`:`<b>${n}</b>`).join(' · ')||'<span class="mute">—</span>'}
+      ${y===now||t.notes[y]?inp(sc,'notes.'+y,t.notes[y]||'','Notes, extra events'):''}</div></div>`}).join('')}
+  </section>
+
+  <section class="sec"><h2>Milestone story events</h2>
+    ${MILESTONES.map(([k,c,e])=>`<div style="border-top:1px solid var(--line)">${tog(sc,'ms.'+k,t.ms[k],`${c} <span class="mute">→ ${e}</span>`)}</div>`).join('')}
+  </section>
+
+  <section class="sec"><h2>Innovations <small>${t.innov.length}</small></h2>
+    <div class="chips">${t.innov.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="innov" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
+    <form class="row" data-add="innov" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Add innovation or weapon mastery"><button class="big">Add</button></form>
+  </section>
+
+  <section class="sec"><h2>Settlement locations</h2>
+    <div class="chips">${LOCS.map(l=>`<button class="chip${t.locs[l]?' on':''}" data-tog="locs.${l}" data-sc="${sc}">${l}</button>`).join('')}
+    ${t.customLocs.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="customLocs" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
+    <form class="row" data-add="customLocs" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Other location"><button class="big">Add</button></form>
+  </section>
+
+  <section class="sec"><h2>Quarries</h2>
+    <div class="chips">${QUARRIES.map(l=>`<button class="chip${t.quarries[l]?' on':''}" data-tog="quarries.${l}" data-sc="${sc}">${l}</button>`).join('')}
+    ${t.customQ.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="customQ" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
+    <form class="row" data-add="customQ" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Other quarry"><button class="big">Add</button></form>
+  </section>
+
+  <section class="sec"><h2>Principles</h2>
+    ${PRINC.map(([k,l,a,b])=>`<div class="pr"><b>${l}</b>${[a,b].map(o=>`<button class="chip${t.princ[k]===o?' on':''}" data-pick="princ.${k}" data-v="${o}" data-sc="${sc}">${o}</button>`).join('')}</div>`).join('')}
+  </section>
+
+  <section class="sec"><h2>Storage &amp; notes</h2>${inp(sc,'storage',t.storage,'Resources, gear, anything else',true)}</section>
+
+  <section class="sec" id="exp"><h2>Export &amp; import</h2>
+    <p class="mute" style="margin:0 0 12px">Save the whole campaign — settlement, every survivor, gear and the current showdown — to a file. Use it as a backup, to move between versions, or to print.</p>
+    <div class="lines">
+      <button class="big" id="xJson">Download backup (.json)</button>
+      <button class="big" id="xHtml">Download printable sheets (.html)</button>
+      <button class="chip" id="xCopy" style="justify-content:center">Copy backup as text</button>
+    </div>
+    <p class="mute" id="xMsg" style="margin:10px 0 0" aria-live="polite"></p>
+    <h3 style="font-size:20px;margin:18px 0 8px">Restore a backup</h3>
+    <input type="file" id="iFile" accept=".json,application/json">
+    <textarea id="iText" rows="3" placeholder="…or paste backup text here" style="margin-top:8px"></textarea>
+    <button class="danger" id="iGo" style="margin-top:6px">${S.confirmDel==='imp'?'Tap again: replace everything with this backup':'Restore backup'}</button>
+  </section>`;
+}
+
+/* ---------- export / import ---------- */
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const fname=ext=>`${(S.set.name||'kdm-campaign').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kdm-campaign'}-${stamp()}.${ext}`;
+const backup=()=>JSON.stringify({app:'lantern-ledger',v:1,exported:new Date().toISOString(),settlement:S.set,monster:S.mon,survivors:S.surv},null,2);
+function xmsg(t){const e=$('#xMsg');if(e)e.textContent=t}
+async function download(name,text,type){
+  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:new Blob([text],{type})});return xmsg('Saved '+name)}catch(e){return xmsg('Download was cancelled or blocked — use “Copy backup as text” instead.')}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();xmsg('Saved '+name)}catch(e){xmsg('This browser blocked the download — use “Copy backup as text” instead.')}
+}
+function printable(){
+  const t=S.set,e=esc,yn=v=>v?'■':'□',bx=(n,v,ms)=>Array.from({length:n},(_,i)=>`<span class="b${ms.includes(i+1)?' m':''}">${i<v?'■':''}</span>`).join('');
+  const list=Object.values(S.surv).sort((a,b)=>(a.created||0)-(b.created||0));
+  const surv=s=>`<section class="pg"><h2>${e(s.name||'Unnamed survivor')} <small>${e(s.sex)} ${s.dead?'· Fallen':''}${s.xp>=16?' · Retired':''}</small></h2>
+  <p><b>Hunt XP</b> ${bx(16,s.xp,[2,6,10,15,16])} ${s.xp}/16</p>
+  <table><tr><th>Survival</th><th>Movement</th><th>Accuracy</th><th>Strength</th><th>Evasion</th><th>Luck</th><th>Speed</th><th>Insanity</th></tr>
+  <tr><td>${s.survival}${s.noSpend?' (locked)':''}</td><td>${s.mov}</td><td>${s.acc}</td><td>${s.str}</td><td>${s.eva}</td><td>${s.luck}</td><td>${s.spd}</td><td>${s.insanity}${s.brain?' · brain L':''}</td></tr></table>
+  <p><b>Survival actions:</b> ${SA.filter(a=>s.sa[a]).join(', ')||'—'}</p>
+  <table><tr><th>Location</th><th>Armor</th><th>Light</th><th>Heavy</th></tr>${PARTS.map(([k,l,h])=>`<tr><td>${l}</td><td>${s[k].a}</td><td>${h?yn(s[k].l):''}</td><td>${yn(s[k].h)}</td></tr>`).join('')}</table>
+  <p><b>Weapon proficiency:</b> ${e(s.wpType||'—')} ${bx(9,s.wp,[3,9])}</p>
+  <p><b>Courage</b> ${bx(9,s.courage,[3,9])} ${e((COUR.find(c=>c[0]===s.cAb)||[,''])[1])} &nbsp; <b>Understanding</b> ${bx(9,s.und,[3,9])} ${e((UND.find(c=>c[0]===s.uAb)||[,''])[1])}</p>
+  <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${g.note?`<small>${e(g.note)}</small>`:''}</div>`).join('')}</div>
+  <p><b>Fighting arts:</b> ${e(s.fa.filter(Boolean).join(', ')||'—')}${s.noFA?' (cannot use)':''}</p>
+  <p><b>Disorders:</b> ${e(s.dis.filter(Boolean).join(', ')||'—')}</p>
+  <p><b>Abilities &amp; impairments:</b> ${e(s.abil||'—')}${s.skip?' · skip next hunt':''}</p>
+  <p><b>Once per lifetime:</b> ${e(s.opl||'—')}${s.reroll?' · reroll used':''}</p></section>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(t.name||'Settlement')} — campaign sheets</title>
+<style>body{font:14px/1.45 Georgia,serif;color:#111;background:#fff;max-width:820px;margin:0 auto;padding:24px}h1{font-size:30px;margin:0}h2{font-size:22px;margin:0 0 8px;border-bottom:2px solid #111}h2 small{font-size:13px;color:#555}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #999;padding:4px 6px;text-align:left;font-size:13px}th{background:#eee}
+.b{display:inline-block;width:12px;height:12px;border:1px solid #111;margin-right:2px;font-size:10px;line-height:11px;text-align:center}.b.m{border-width:2px}
+.gg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}.gg div{border:1px solid #111;min-height:54px;padding:4px;font-size:12px}.gg small{display:block;color:#555}
+.pg{page-break-before:always;padding-top:12px}@media print{body{padding:0}}</style></head><body>
+<h1>${e(t.name||'Unnamed settlement')}</h1><p>Exported ${stamp()} · Survival limit ${t.limit} · Death count ${t.deaths} · Population ${list.filter(s=>!s.dead).length}</p>
+<h2>Timeline</h2><table><tr><th>Year</th><th>Done</th><th>Events</th><th>Notes</th></tr>${Array.from({length:36},(_,i)=>{const y=i+1;return `<tr><td>${y}</td><td>${yn(t.years[y])}</td><td>${(TIMELINE[y]||[]).map(([k,n])=>(k==='n'?'Nemesis: ':'')+n).join(', ')}</td><td>${e(t.notes[y]||'')}</td></tr>`}).join('')}</table>
+<p><b>Milestones:</b> ${MILESTONES.map(([k,c])=>yn(t.ms[k])+' '+c).join(' · ')}</p>
+<p><b>Innovations:</b> ${e(t.innov.join(', ')||'—')}</p>
+<p><b>Locations:</b> ${e([...LOCS.filter(l=>t.locs[l]),...t.customLocs].join(', ')||'—')}</p>
+<p><b>Quarries:</b> ${e([...QUARRIES.filter(l=>t.quarries[l]),...t.customQ].join(', ')||'—')}</p>
+<p><b>Principles:</b> ${PRINC.map(([k,l])=>l+': '+e(t.princ[k]||'—')).join(' · ')}</p>
+<p><b>Storage &amp; notes:</b> ${e(t.storage||'—')}</p>
+${list.map(surv).join('')}</body></html>`;
+}
+async function restore(text){
+  let d;try{d=JSON.parse(text)}catch(e){return xmsg('That isn’t a valid backup file.')}
+  if(!d||d.app!=='lantern-ledger'||!d.settlement||!d.survivors)return xmsg('That file isn’t a Lantern ledger backup.');
+  const old=Object.keys(S.surv);
+  S.set=fill(defSet(),d.settlement);S.mon=fill(defMon(),d.monster||{});S.surv={};
+  for(const k in d.survivors)S.surv[k]=fill(defSurv(),d.survivors[k]);
+  S.open=null;
+  try{
+    if(db){
+      for(const id of old)if(!S.surv[id])await db.doc('survivors/'+id).delete();
+      await db.doc('settlement/main').set(clone(S.set));await db.doc('showdown/monster').set(clone(S.mon));
+      for(const id in S.surv)await db.doc('survivors/'+id).set(clone(S.surv[id]));
+    }else localSave();
+    render(true);xmsg(`Restored ${Object.keys(S.surv).length} survivors and the settlement.`);
+  }catch(e){render(true);xmsg('Restore didn’t finish — check your connection and try again.')}
+}
+
+/* ---------- render ---------- */
+let needRender=false;
+function render(force){
+  const a=document.activeElement;
+  if(!force&&a&&($('#app').contains(a)||$('#modal').contains(a))&&/INPUT|TEXTAREA/.test(a.tagName)){needRender=true;return}
+  needRender=false;
+  $('#app').innerHTML=S.tab==='set'?settlement():S.tab==='sd'?showdown():S.open?sheet():list();
+  for(const t of ['surv','sd','set'])$('#t-'+t).className=S.tab===t?'on':'';
+  $('#top').classList.toggle('slim',S.tab==='sd'||!!S.open);
+  if(S.gearI!=null&&S.tab==='surv')gearModal();
+  $('#hdr').textContent=S.tab==='sd'?'Showdown':S.tab==='set'?(S.set.name||'Settlement'):S.open&&S.surv[S.open]?(S.surv[S.open].name||'Unnamed survivor'):'Survivors';
+  $('#sub').textContent=S.tab==='sd'?(S.mon.name?S.mon.name+' · Level '+S.mon.lvl:'Hunting party'):S.tab==='set'?'Settlement record':S.open?(S.set.name?'of '+S.set.name:'Survivor record'):(S.set.name||'Lantern ledger');
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender)render()},0));
+
+/* ---------- events ---------- */
+function change(sc,fn){const o=target(sc);if(!o)return;fn(o);save(sc);render(true)}
+$('#app').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset,sc=d.sc;
+  if(b.id==='xJson')return download(fname('json'),backup(),'application/json');
+  if(b.id==='xHtml')return download(fname('html'),printable(),'text/html');
+  if(b.id==='xCopy'){navigator.clipboard?.writeText(backup()).then(()=>xmsg('Backup copied — paste it into a note or message.'),()=>xmsg('Copy was blocked by this browser.'));return}
+  if(b.id==='iGo'){
+    const f=$('#iFile').files[0],txt=$('#iText').value.trim();
+    if(!f&&!txt)return xmsg('Choose a backup file or paste backup text first.');
+    if(S.confirmDel!=='imp'){S.confirmDel='imp';b.textContent='Tap again: replace everything with this backup';return}
+    S.confirmDel=false;b.textContent='Restore backup';
+    return f?f.text().then(restore):restore(txt);
+  }
+  if(b.id!=='del'&&b.id!=='newShow')S.confirmDel=false;
+  if(d.step)return change(sc,o=>setP(o,d.step,(+getP(o,d.step)||0)+(+d.d)));
+  if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
+  if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
+  if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
+  if(d.gear!=null){S.gearI=+d.gear;return gearModal()}
+  if(d.spend)return change(sc,o=>{o.sd[d.spend]=Math.max(0,(o.sd[d.spend]||0)-1)});
+  if(d.act)return change(sc,o=>{if(d.act==='start'){o.sd.mv=1;o.sd.ac=1}else{o.sd.mv=0;o.sd.ac=0}});
+  if(d.sa)return change(sc,o=>{if(o.noSpend||o.survival<1)return;o.survival--;if(d.sa==='Dash')o.sd.mv=(o.sd.mv||0)+1;if(d.sa==='Surge')o.sd.ac=(o.sd.ac||0)+1});
+  if(b.id==='nextTurn'){
+    const toSurv=S.mon.phase!=='survivors';
+    for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=toSurv?1:0;s.sd.ac=toSurv?1:0;save(id)}
+    S.mon.phase=toSurv?'survivors':'monster';if(toSurv)S.mon.round++;save('mon');return render(true);
+  }
+  if(b.id==='newShow'){
+    if(S.confirmDel!=='show'){S.confirmDel='show';return render(true)}
+    S.confirmDel=false;S.mon.round=1;S.mon.phase='survivors';S.mon.disc=0;for(const [k] of MSTATS)S.mon[k]=0;S.mon.dmg=0;save('mon');
+    for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd={mv:1,ac:1,acc:0,str:0,eva:0,luck:0,spd:0,mov:0};save(id)}
+    return render(true);
+  }
+  if(d.pick)return change(sc,o=>setP(o,d.pick,getP(o,d.pick)===d.v?'':d.v));
+  if(d.rm){e.preventDefault();return change('set',o=>o[d.rm].splice(+d.i,1))}
+  if(d.filter){S.filter=d.filter;return render(true)}
+  if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
+  if(d.open){S.open=d.open;S.confirmDel=false;render(true);scrollTo(0,0);return}
+  if(b.id==='back'){S.open=null;render(true);scrollTo(0,0);return}
+  if(b.id==='newSurv'){const id=uid();S.surv[id]=defSurv();S.open=id;save(id);render(true);scrollTo(0,0);setTimeout(()=>$('[data-k="name"]')?.focus(),50);return}
+  if(b.id==='del'){
+    if(!S.confirmDel){S.confirmDel=true;return render(true)}
+    const id=S.open;delete S.surv[id];S.open=null;S.confirmDel=false;clearTimeout(timers[id]);
+    if(db)db.doc('survivors/'+id).delete().catch(()=>{});else localSave();
+    render(true);scrollTo(0,0);
+  }
+});
+$('#app').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset.k;if(!k)return;
+  const o=target(el.dataset.sc);if(!o)return;
+  setP(o,k,el.value);save(el.dataset.sc);
+  if(k==='name')$('#hdr').textContent=el.value||(el.dataset.sc==='set'?'Settlement':'Unnamed survivor');
+});
+$('#app').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,i=f.querySelector('input'),v=i.value.trim();if(!v)return;
+  i.value='';change('set',o=>o[f.dataset.add].push(v));
+});
+$('#t-surv').onclick=()=>{S.tab='surv';render(true);scrollTo(0,0)};
+$('#t-set').onclick=()=>{S.tab='set';render(true);scrollTo(0,0)};
+$('#tsz').onclick=()=>{const on=!document.body.classList.contains('lg');document.body.classList.toggle('lg',on);try{localStorage.setItem('kdm-big',on?'1':'0')}catch(e){}$('#tsz').className=on?'on':''};
+$('#tsz').className=document.body.classList.contains('lg')?'on':'';
+if(document.fullscreenEnabled){const f=$('#fs');f.hidden=false;f.onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}
+$('#t-sd').onclick=()=>{S.tab='sd';render(true);scrollTo(0,0)};
+
+/* ---------- boot ---------- */
+{const f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap';document.head.append(f)}
+const fallback=()=>{if(mode!=='wait')return;mode='local';localLoad();setSync('local','Saved on this phone only');render()};
+const tmo=setTimeout(fallback,6000);
+render(true);
+(async()=>{
+  let x=null;try{x=await window.claude?.use?.('db')}catch(e){}
+  if(!x){clearTimeout(tmo);return fallback()}
+  if(mode==='local')return;
+  db=x;mode='db';
+  const R={};const ready=k=>{R[k]=1;if(Object.keys(R).length===3){clearTimeout(tmo);setSync('on','Synced — both phones see the same campaign')}};
+  db.doc('settlement/main').onSnapshot(s=>{
+    if(!pending.settlement&&s.exists)S.set=fill(defSet(),clone(s.data()));
+    if(!s.metadata?.fromCache)ready('s');render();
+  },()=>setSync('err','Sync error — try reopening'));
+  db.doc('showdown/monster').onSnapshot(s=>{
+    if(!pending.monster&&s.exists)S.mon=fill(defMon(),clone(s.data()));
+    if(!s.metadata?.fromCache)ready('m');render();
+  },()=>setSync('err','Sync error — try reopening'));
+  db.collection('survivors').onSnapshot(q=>{
+    const seen={};
+    for(const d of q.docs){seen[d.id]=1;if(!pending[d.id])S.surv[d.id]=fill(defSurv(),clone(d.data()))}
+    if(!q.metadata?.fromCache)for(const id in S.surv)if(!seen[id]&&!pending[id]){delete S.surv[id];if(S.open===id)S.open=null}
+    if(!q.metadata?.fromCache)ready('q');render();
+  },()=>setSync('err','Sync error — try reopening'));
+})();
+}
+</script>
+</body></html>
