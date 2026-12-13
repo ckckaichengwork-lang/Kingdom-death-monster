@@ -223,6 +223,7 @@ pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;bo
 </style>
 <style>.fa{display:grid;gap:6px}.fa textarea{font-size:15px}.fal{margin:0;font-size:14px}.fal b{font-weight:600}</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
+<div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist></div>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
 <script>
@@ -310,9 +311,9 @@ function overview(rows){
   ${rows.map(([id,s])=>`<tr data-open="${id}" class="${s.dead?'dead':''}"><td class="n"><b>${esc(s.name||'Unnamed')}</b><span>${s.dead?'Fallen':s.xp>=16?'Retired':s.hunt?'Hunting':''}${s.skip?' · skip hunt':''}</span>${(s.inj||[]).length?`<div class="ij">${pills(s.inj,'inj')}</div>`:''}</td>
   <td>${num(s.mov,5)}</td><td>${num(s.acc,0)}</td><td>${num(s.str,0)}</td><td>${num(s.eva,0)}</td><td>${num(s.luck,0)}</td><td>${num(s.spd,0)}</td>
   <td>${s.survival}${s.noSpend?' (locked)':''}</td><td>${s.insanity>=3?`<span class="neg">${s.insanity}</span>`:s.insanity}</td><td>${s.xp}</td>
-  <td class="t fat">${s.fa.some(Boolean)?s.fa.map((v,i)=>v?`<div><b>${esc(v)}</b>${(s.faT||[])[i]?`<br><span>${esc(s.faT[i])}</span>`:''}</div>`:'').join(''):'<span class="mute">—</span>'}${s.noFA?' <span class="neg">cannot use</span>':''}</td>
+  <td class="t fat">${s.fa.some(Boolean)?s.fa.map((v,i)=>v?`<div><b>${esc(v)}</b>${((s.faT||[])[i]||card('fa',v)?.d)?`<br><span>${esc((s.faT||[])[i]||card('fa',v).d)}</span>`:''}</div>`:'').join(''):'<span class="mute">—</span>'}${s.noFA?' <span class="neg">cannot use</span>':''}</td>
   <td class="t">${weapons(s).map(g=>`<div><b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?`<br><span class="mute">${esc(g.rules)}</span>`:''}</div>`).join('')||'<span class="mute">—</span>'}</td><td>${PARTS.map(([k])=>s[k].a).join(' · ')}</td><td class="t">${pills((s.gear||[]).filter(g=>g.n&&g.t!=='weapon').map(g=>g.n+(g.t==='armor'&&g.arm?' ('+g.arm+')':'')))}</td><td>${s.wpType?esc(s.wpType)+' '+s.wp:'—'}</td>
-  <td class="t">${pills((s.abil||'').split('\n'))}</td><td class="t">${pills(s.dis)}</td></tr>`).join('')}
+  <td class="t">${pills((s.abil||'').split('\n'))}</td><td class="t fat">${s.dis.some(Boolean)?s.dis.filter(Boolean).map(v=>`<div><b>${esc(v)}</b>${card('dis',v)?`<br><span>${esc(card('dis',v).d)}</span>`:''}</div>`).join(''):'<span class="mute">—</span>'}</td></tr>`).join('')}
   </tbody></table></div><p class="mute">Tap a row to open that survivor. Gold and red mark stats above or below the starting value. Swipe sideways for fighting arts with their card instructions, weapons, armor, gear, impairments and disorders.</p>`;
 }
 function sheet(){
@@ -383,13 +384,13 @@ function sheet(){
     <div class="scan"><label class="big sbtn">Scan fighting art<input type="file" accept="image/*" capture="environment" class="faScan" data-sc="${sc}" hidden></label><label class="chip sbtn2">Choose photo<input type="file" accept="image/*" class="faScan" data-sc="${sc}" hidden></label></div>
     <div class="pbar${(S.faScan||{}).busy?' on':''}" id="faBar"><i style="width:${Math.round(((S.faScan||{}).p||0)*100)}%"></i></div>
     <p class="mute" id="faMsg" aria-live="polite" style="margin:6px 0 10px">${esc((S.faScan||{}).msg||'A scan fills the first empty slot. Check the result before you play.')}</p>
-    <div class="lines">${s.fa.map((v,i)=>`<div class="fa"><div class="row" style="flex-wrap:nowrap">${inp(sc,'fa.'+i,v,'Fighting art '+(i+1))}${v||(s.faT||[])[i]?`<button class="lh" data-faclr="${i}" data-sc="${sc}" aria-label="Clear fighting art ${i+1}" style="flex:none">×</button>`:''}</div>${inp(sc,'faT.'+i,(s.faT||[])[i]||'','Card instructions — scanned, or type them in',true)}</div>`).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
+    <div class="lines">${s.fa.map((v,i)=>`<div class="fa"><div class="row" style="flex-wrap:nowrap">${inp(sc,'fa.'+i,v,'Fighting art '+(i+1)+' — type to pick from the list').replace('<input','<input list="dlFA"')}${v||(s.faT||[])[i]?`<button class="lh" data-faclr="${i}" data-sc="${sc}" aria-label="Clear fighting art ${i+1}" style="flex:none">×</button>`:''}</div>${inp(sc,'faT.'+i,(s.faT||[])[i]||'','Card instructions — scanned, or type them in',true)}</div>`).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
   </section>
   <section class="sec"><h2>Disorders <small>max 3</small></h2>
-    <div class="lines">${s.dis.map((v,i)=>inp(sc,'dis.'+i,v,'Disorder')).join('')}</div>
+    <div class="lines">${s.dis.map((v,i)=>{const c=card('dis',v);return `<div class="fa">${inp(sc,'dis.'+i,v,'Disorder — type to pick from the list').replace('<input','<input list="dlDis"')}${c?`<p class="fal mute">${esc(c.d)}</p>`:''}</div>`}).join('')}</div>
   </section>
   <section class="sec"><h2>Abilities &amp; impairments</h2>
-    ${inp(sc,'abil',s.abil,'One per line',true)}${tog(sc,'skip',s.skip,'Skip next hunt')}
+    ${inp(sc,'abil',s.abil,'One per line',true)}<input list="dlAI" class="aiPick" data-sc="${sc}" placeholder="Add from the list of abilities and impairments" style="margin-top:8px">${(s.abil||'').split('\n').map(l=>card('ai',l)).filter(Boolean).map(c=>`<p class="fal"><b>${esc(c.n)}:</b> <span class="mute">${esc(c.d)}</span></p>`).join('')}${tog(sc,'skip',s.skip,'Skip next hunt')}
   </section>
   <section class="sec"><h2>Once per lifetime</h2>
     ${inp(sc,'opl',s.opl,'Notes',true)}${tog(sc,'reroll',s.reroll,'Reroll used')}
@@ -519,7 +520,8 @@ function parseCard(text){
   // name: best fuzzy match against known gear names (single lines and joined pairs)
   let best={s:0,n:''};
   const cands=[];lines.slice(0,10).forEach((l,i)=>{cands.push(l);if(lines[i+1])cands.push(l+' '+lines[i+1])});
-  for(const c of cands){const a=norm(c);if(a.length<3)continue;for(const g of GEAR_NAMES){const b=norm(g);const s=1-lev(a,b)/Math.max(a.length,b.length);if(s>best.s)best={s,n:g}}}
+  const NAMES=CARDS?CARDS.gear.map(c=>c.n):GEAR_NAMES;
+  for(const c of cands){const a=norm(c);if(a.length<3)continue;for(const g of NAMES){const b=norm(g);const s=1-lev(a,b)/Math.max(a.length,b.length);if(s>best.s)best={s,n:g}}}
   if(best.s>=.7)out.n=best.n;
   else{const l=lines.slice(0,6).find(l=>/^[A-Za-z][A-Za-z '&-]{2,30}$/.test(l)&&(l.match(/[A-Za-z]/g)||[]).length>=4);if(l)out.n=l.replace(/\b\w/g,c=>c.toUpperCase())}
   // keywords: the line whose comma-separated words are mostly known keywords
@@ -543,6 +545,21 @@ function parseCard(text){
   return out;
 }
 
+/* ---------- card list (from KDM Manager's open data) ---------- */
+let CARDS=null;const CIX={gear:new Map(),fa:new Map(),dis:new Map(),ai:new Map()};
+const ckey=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
+function indexCards(d){CARDS=d;for(const k of ['gear','fa','dis','ai']){CIX[k].clear();for(const c of d[k]||[])CIX[k].set(ckey(c.n),c)}
+  const fill=(id,arr)=>{const el=document.getElementById(id);if(el)el.innerHTML=arr.map(c=>`<option value="${esc(c.n)}"></option>`).join('')};
+  fill('dlGear',d.gear);fill('dlFA',d.fa);fill('dlDis',d.dis);fill('dlAI',d.ai);render();}
+async function loadCards(){
+  try{const r=await fetch('cards.json');if(r.ok){indexCards(await r.json());return}}catch(e){}
+  const el=document.getElementById('cardsData');if(el){try{indexCards(JSON.parse(el.textContent))}catch(e){}}
+}
+const card=(k,n)=>CIX[k].get(ckey(n));
+function bestName(lines,names){let best={s:0,n:'',i:-1};lines.slice(0,12).forEach((l,i)=>{for(const c of [l,lines[i+1]?l+' '+lines[i+1]:''].filter(Boolean)){const a=norm(c);if(a.length<3)continue;for(const g of names){const b=norm(g);if(Math.abs(a.length-b.length)>6)continue;const sc=1-lev(a,b)/Math.max(a.length,b.length);if(sc>best.s)best={s:sc,n:g,i}}}});return best}
+function rulesFrom(c){if(c.rules)return c.rules;const out=[];for(const m of (c.d||'').matchAll(/(^|\n)([A-Z][A-Za-z -]{2,20}?)(?: (\d+))?:/g)){const k=Object.keys(GLOSS).find(x=>norm(x)===norm(m[2]));if(k)out.push(k+(m[3]?' '+m[3]:''))}return out.join(', ')}
+function applyGear(g,c){g.n=c.n;g.t=c.t||'';g.kw=c.kw||'';g.spd=c.spd||'';g.acc=c.acc||'';g.str=c.str||'';g.arm=c.arm||'';g.loc=c.loc?[...c.loc]:[];g.rules=rulesFrom(c);g.note=c.d||'';if(c.aff)g.aff=[...c.aff];g.cat=c.x||'';if(g.t==='armor')S.armDirty=true}
+
 /* ---------- gear ---------- */
 const LOCS5=[['head','Head'],['arms','Arms'],['body','Body'],['waist','Waist'],['legs','Legs']];
 function gearArmor(s){const t={head:0,arms:0,body:0,waist:0,legs:0};let any=false;for(const g of s.gear||[]){if(g.t!=='armor')continue;const v=parseInt(g.arm,10);if(!v||!(g.loc||[]).length)continue;any=true;for(const l of g.loc)if(l in t)t[l]+=v}return any?t:null}
@@ -565,7 +582,7 @@ function gearModal(){
   <div class="scan"><label class="big sbtn">Scan gear card<input type="file" accept="image/*" capture="environment" class="scanIn" hidden></label><label class="chip sbtn2">Choose photo<input type="file" accept="image/*" class="scanIn" hidden></label></div>
   <div class="pbar${sm.busy?' on':''}"><i style="width:${Math.round((sm.p||0)*100)}%"></i></div>
   <p class="mute" id="scanMsg" aria-live="polite" style="margin:6px 0 10px">${esc(sm.msg||'Lay the card flat in good light and fill the frame with it. Everything is read on this device.')}</p>
-  <div class="lines">${inp(sc,p+'n',g.n,'Gear card name')}
+  <div class="lines">${inp(sc,p+'n',g.n,'Gear card name — start typing to pick from the card list').replace('<input','<input list="dlGear"')}${card('gear',g.n)?`<p class="mute" style="margin:0">From the card list${g.cat?' · '+esc(g.cat):''}. Stats and rules filled in for you.</p>`:''}
   <div class="chips">${[['weapon','Weapon'],['armor','Armor'],['item','Item']].map(([k,l])=>`<button class="chip${g.t===k?' on':''}" data-gt="${k}">${l}</button>`).join('')}</div>
   ${g.t==='weapon'?`<div class="sts"><label>Speed${inp(sc,p+'spd',g.spd||'','3')}</label><label>Accuracy${inp(sc,p+'acc',g.acc||'','7+')}</label><label>Strength${inp(sc,p+'str',g.str||'','1')}</label></div>`:g.t==='armor'?`<div class="sts"><label>Armor${inp(sc,p+'arm',g.arm||'','1')}</label></div><p class="mute" style="margin:0">Which locations does it cover?</p><div class="chips">${LOCS5.map(([k,l])=>`<button class="chip${(g.loc||[]).includes(k)?' on':''}" data-gloc="${k}">${l}</button>`).join('')}</div>`:''}
   ${inp(sc,p+'kw',g.kw||'','Keywords, e.g. weapon, melee, whip')}
@@ -590,6 +607,7 @@ async function doScan(file){
       setScan('Claude is reading the card…',.4,true);
       const r=await ai.json('This is a photo of a Kingdom Death: Monster gear card. Read it and answer with JSON only, no prose: {"n":"card name","t":"weapon" or "armor" or "item","spd":"speed number or empty","acc":"accuracy like 7+ or empty","str":"strength number or empty","arm":"armor value or empty","loc":["for armor only: the hit locations it covers, from head, arms, body, waist, legs"],"kw":"keywords under the name, comma separated, lower case","rules":"special rule names with their numbers, comma separated, e.g. Block 1, Provoke","note":"any other rules text on the card, short","aff":["top","right","bottom","left"]} where each aff entry is "", "red", "green" or "blue" for the coloured half-square on that edge. If it is not a gear card, answer {"n":""}.',{images:[file],modelTier:'default'});
       const g=s.gear[i];
+      if(r&&r.n&&card('gear',r.n)){applyGear(g,card('gear',r.n));save(id);S.scan={};setScan(`Found “${g.n}” in the card list and filled in its stats and rules. Check it matches your card.`,1,false);gearModal();render(true);return}
       if(r&&r.n){for(const k of ['n','t','spd','acc','str','arm','kw','rules','note'])if(r[k]!=null&&String(r[k]).trim())g[k]=String(r[k]).trim().slice(0,400);
         if(Array.isArray(r.aff)&&r.aff.length===4)g.aff=r.aff.map(x=>AFF.includes(x)?x:'');
         if(Array.isArray(r.loc))g.loc=r.loc.map(x=>String(x).toLowerCase()).filter(x=>LOCS5.some(l=>l[0]===x));if(g.t==='armor')S.armDirty=true;
@@ -601,6 +619,8 @@ async function doScan(file){
     setScan('Reading the card…',.5,true);
     const {data}=await w.recognize(c);
     const r=parseCard(data.text||'');
+    const cm=r.n&&card('gear',r.n);
+    if(cm){const g=s.gear[i];applyGear(g,cm);save(id);S.scan={raw:r.raw};setScan(`Found “${cm.n}” in the card list and filled in its stats and rules. Check it matches your card.`,1,false);gearModal();render(true);return}
     if((r.t==='weapon'&&!(r.spd&&r.acc&&r.str))||(r.t==='armor'&&!r.arm)||!r.t){
       setScan('Reading the stat boxes…',.85,true);
       const boxes=darkBoxes(c);let r2='';
@@ -623,6 +643,7 @@ async function doScan(file){
 }
 $('#modal').addEventListener('change',e=>{
   if(e.target.classList.contains('scanIn')){const f=e.target.files[0];e.target.value='';doScan(f);return}
+  if(e.target.dataset.k&&/^gear\.\d+\.n$/.test(e.target.dataset.k)){const g=S.surv[S.open]?.gear[S.gearI],c=g&&card('gear',e.target.value);if(c){applyGear(g,c);save(S.open);gearModal()}return}
   if(e.target.dataset.k&&/\.rules$|\.kw$/.test(e.target.dataset.k)){const g=S.surv[S.open]?.gear[S.gearI],bx=$('#glossBox');if(g&&bx)bx.innerHTML=glossHTML(g)}
 });
 $('#modal').addEventListener('click',e=>{
@@ -651,7 +672,7 @@ async function scanFA(file,id){
     if(ai){try{
       setFa('Claude is reading the card…',.4,true);
       const r=await ai.json('This is a photo of a Kingdom Death: Monster fighting art card. Answer with JSON only: {"n":"the fighting art name","t":"its full rules text, as printed"}. If it is not a fighting art card, answer {"n":""}.',{images:[file],modelTier:'default'});
-      if(r&&r.n)return put(String(r.n).trim().slice(0,60),String(r.t||'').trim());
+      if(r&&r.n){const cf=card('fa',r.n);return put(cf?cf.n:String(r.n).trim().slice(0,60),cf?cf.d:String(r.t||'').trim())}
       return setFa('That doesn’t look like a fighting art card. Try again with the whole card in frame.',0,false);
     }catch(e){if(e&&e.code==='rate_limited')return setFa('Claude is busy — wait a moment and try again.',0,false)}}
     const c=await prep(file);
@@ -660,12 +681,12 @@ async function scanFA(file,id){
     const text=(await w.recognize(c)).data.text||'';
     const lines=text.split('\n').map(l=>l.replace(/[|_~=«»“”"`]/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>1);
     let best={s:0,n:'',i:-1};
-    lines.slice(0,10).forEach((l,i)=>{for(const c2 of [l,lines[i+1]?l+' '+lines[i+1]:''].filter(Boolean)){const a=norm(c2);if(a.length<3)continue;for(const g of FA_NAMES){const b=norm(g);const sc=1-lev(a,b)/Math.max(a.length,b.length);if(sc>best.s)best={s:sc,n:g,i}}}});
+    best=bestName(lines,CARDS?CARDS.fa.map(c=>c.n):FA_NAMES);
     let name=best.s>=.7?best.n:'',start=best.s>=.7?best.i+1:0;
     if(!name){const k=lines.slice(0,6).findIndex(l=>/^[A-Za-z][A-Za-z' -]{2,30}$/.test(l));if(k>=0){name=lines[k].replace(/\b\w/g,c3=>c3.toUpperCase());start=k+1}}
     const body=lines.slice(start).filter(l=>!/^(secret )?fighting art$/i.test(l)&&(l.match(/[A-Za-z]/g)||[]).length>=3).join(' ');
     if(!name)return setFa('Couldn’t read the fighting art name. Try again closer, flat and well lit, or type it in.',0,false);
-    put(name,body);
+    const cf=card('fa',name);put(cf?cf.n:name,cf?cf.d:body);
   }catch(e){setFa('The card reader couldn’t start or read the photo. Check you’re online for the first scan, then try again.',0,false)}
 }
 /* ---------- showdown ---------- */
@@ -688,7 +709,7 @@ function tableView(){
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
     ${saRow(id,s)}${hlRow(id,s)}
-    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${weapons(s).length?`<p class="effl">${weapons(s).map(g=>`<b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?' · '+esc(g.rules):''}`).join('<br>')}</p>`:''}${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${(s.faT||[])[i]?' — '+esc(s.faT[i]):''}</p>`:'').join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
+    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${weapons(s).length?`<p class="effl">${weapons(s).map(g=>`<b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?' · '+esc(g.rules):''}`).join('<br>')}</p>`:''}${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${((s.faT||[])[i]||card('fa',v)?.d)?' — '+esc((s.faT||[])[i]||card('fa',v).d):''}</p>`:'').join('')}</details>`:''}${s.dis.some(Boolean)?`<details><summary>Disorders</summary>${s.dis.filter(Boolean).map(v=>`<p class="fal"><b>${esc(v)}</b>${card('dis',v)?' — '+esc(card('dis',v).d):''}</p>`).join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
   <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
 }
 function showdown(){
@@ -811,6 +832,7 @@ function settlement(){
     <input type="file" id="iFile" accept=".json,application/json">
     <textarea id="iText" rows="3" placeholder="…or paste backup text here" style="margin-top:8px"></textarea>
     <button class="danger" id="iGo" style="margin-top:6px">${S.confirmDel==='imp'?'Tap again: replace everything with this backup':'Restore backup'}</button>
+  <p class="mute" style="margin:14px 0 0;font-size:13px">Card list from the fan-made KDM Manager project (theLaborInVain/kdm-manager-api, MIT licence). Card names and text belong to Kingdom Death; this is an unofficial fan tool.</p>
   </section>`;
 }
 
@@ -838,7 +860,7 @@ function printable(){
   <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${gstat(g)?`<small>${e(gstat(g))}</small>`:''}${g.rules?`<small>${e(g.rules)}</small>`:''}</div>`).join('')}</div>
   <p><b>Permanent injuries:</b> ${e((s.inj||[]).join(', ')||'—')}</p>
   <p><b>Fighting arts:</b>${s.noFA?' (cannot use)':''} ${s.fa.some(Boolean)?s.fa.map((v,i)=>v?`<br>${e(v)}${(s.faT||[])[i]?' — '+e(s.faT[i]):''}`:'').join(''):'—'}</p>
-  <p><b>Disorders:</b> ${e(s.dis.filter(Boolean).join(', ')||'—')}</p>
+  <p><b>Disorders:</b> ${s.dis.some(Boolean)?s.dis.filter(Boolean).map(v=>`<br>${e(v)}${card('dis',v)?' — '+e(card('dis',v).d):''}`).join(''):'—'}</p>
   <p><b>Abilities &amp; impairments:</b> ${e(s.abil||'—')}${s.skip?' · skip next hunt':''}</p>
   <p><b>Once per lifetime:</b> ${e(s.opl||'—')}${s.reroll?' · reroll used':''}</p></section>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(t.name||'Settlement')} — campaign sheets</title>
@@ -952,7 +974,11 @@ $('#app').addEventListener('input',e=>{
 });
 $('#app').addEventListener('change',e=>{
   const el=e.target;
-  if(el.classList.contains('faScan')){const f=el.files[0];el.value='';scanFA(f,el.dataset.sc);return}if(!el.classList.contains('injPick')||!el.value)return;
+  if(el.classList.contains('faScan')){const f=el.files[0];el.value='';scanFA(f,el.dataset.sc);return}
+  if(el.classList.contains('aiPick')){const c=card('ai',el.value);const o=S.surv[el.dataset.sc];if(o&&el.value.trim()){o.abil=((o.abil||'').trim()?o.abil.trim()+'\n':'')+(c?c.n:el.value.trim());save(el.dataset.sc);el.value='';render(true)}return}
+  const k=el.dataset.k||'';
+  if(/^fa\.\d$/.test(k)){const o=S.surv[el.dataset.sc],i=+k.slice(3),c=card('fa',el.value);if(o&&c){o.fa[i]=c.n;o.faT=o.faT||['','',''];if(!o.faT[i])o.faT[i]=c.d;save(el.dataset.sc);render(true)}return}
+  if(/^dis\.\d$/.test(k)||k==='abil'){const o=S.surv[el.dataset.sc],c=k!=='abil'&&card('dis',el.value);if(o&&c){o.dis[+k.slice(4)]=c.n;save(el.dataset.sc)}render(true);return}if(!el.classList.contains('injPick')||!el.value)return;
   const r=INJMAP[el.value.toLowerCase()],sc=el.dataset.sc;if(!r)return;
   change(sc,o=>{o.inj=o.inj||[];o.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)+v;const f=r[4]||{};if(f.noSpend)o.noSpend=true;if(f.noFA)o.noFA=true;if(f.sa)o.sa[f.sa]=false;
     S.injMsg=Object.keys(r[3]).length?`Added ${r[0]} and applied ${effTxt(r[3])}.${r[4]?' Also: '+r[2].split(';').slice(1).join(';').trim():''}`.replace(/ Also: $/,''):`Added ${r[0]}: ${r[2]}.`});
@@ -970,6 +996,7 @@ $('#t-sd').onclick=()=>{S.tab='sd';render(true);scrollTo(0,0)};
 
 /* ---------- boot ---------- */
 {const f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap';document.head.append(f)}
+loadCards();
 const fallback=()=>{if(mode!=='wait')return;mode='local';localLoad();setSync('local','Saved on this phone only');render()};
 const tmo=setTimeout(fallback,6000);
 render(true);
