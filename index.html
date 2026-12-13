@@ -882,6 +882,7 @@ function settlement(){
       <button class="big" id="xHtml">Download printable sheets (.html)</button>
       <button class="chip" id="xCopy" style="justify-content:center">Copy backup as text</button>
     </div>
+    ${(()=>{try{return localStorage.getItem('kdm-ledger-before-host')}catch(e){return null}})()?'<button class="chip" id="xPrev" style="justify-content:center;margin-top:8px;width:100%">Download my game from before I took over hosting</button>':''}
     <p class="mute" id="xMsg" style="margin:10px 0 0" aria-live="polite"></p>
     <h3 style="font-size:20px;margin:18px 0 8px">Restore a backup</h3>
     <input type="file" id="iFile" accept=".json,application/json">
@@ -909,6 +910,7 @@ function netSend(msg,except){if(NET.role==='host'){for(const c of NET.conns)if(c
 function netDoc(key){if(!NET.role)return;const d=key==='settlement'?S.set:key==='monster'?S.mon:S.surv[key];if(d)netSend({t:'doc',k:key,d:clone(d)})}
 function netApply(m,from){
   if(!m||typeof m!=='object')return;
+  if(m.t==='handover'&&NET.role==='host'){const code=NET.code;netStatus('Handing over hosting…');netStop(true);setTimeout(()=>joinGame(code,true),3000);return}
   if(m.t==='full'){S.set=fill(defSet(),m.set||{});S.mon=fill(defMon(),m.mon||{});S.surv={};for(const k in m.surv||{})S.surv[k]=fill(defSurv(),m.surv[k]);if(S.open&&!S.surv[S.open])S.open=null}
   else if(m.t==='doc'&&m.k&&m.d){if(pending[m.k])return;if(m.k==='settlement')S.set=fill(defSet(),m.d);else if(m.k==='monster')S.mon=fill(defMon(),m.d);else S.surv[m.k]=fill(defSurv(),m.d)}
   else if(m.t==='del'&&m.id){delete S.surv[m.id];if(S.open===m.id)S.open=null}
@@ -924,13 +926,13 @@ async function hostGame(){
     p.on('open',()=>{netStatus(`Hosting. Others join with code ${code}.`);render(true)});
     p.on('connection',c=>{c.on('open',()=>{NET.conns.add(c);try{c.send(snapshot())}catch(e){}netStatus(`Hosting · ${NET.conns.size} joined`);render()});c.on('data',d=>netApply(d,c));c.on('close',()=>{NET.conns.delete(c);netStatus(`Hosting · ${NET.conns.size} joined`);render()})});
     p.on('disconnected',()=>{if(NET.role==='host')try{p.reconnect()}catch(e){}});
-    p.on('error',e=>{if(e.type==='unavailable-id'&&tries<6){netStatus('Reclaiming your game code…');try{p.destroy()}catch(x){}setTimeout(()=>NET.role==='host'&&start(tries+1),4000)}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){netStatus('Connection lost — retrying…')}else if(e.type!=='peer-unavailable')netStatus('Hosting problem: '+(e.type||'unknown'))});
+    p.on('error',e=>{if(e.type==='unavailable-id'&&tries<15){netStatus('Reclaiming your game code…');try{p.destroy()}catch(x){}setTimeout(()=>NET.role==='host'&&start(tries+1),4000)}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){netStatus('Connection lost — retrying…')}else if(e.type!=='peer-unavailable')netStatus('Hosting problem: '+(e.type||'unknown'))});
   };start(0);
 }
-async function joinGame(code){
+async function joinGame(code,keepSaved){
   code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return netStatus('Game codes are 6 letters and numbers.');
   if(!(await peerLib()))return netStatus('Couldn’t load the connection tool. Check the internet connection and try again.');
-  netStop(true);NET.saved={set:clone(S.set),mon:clone(S.mon),surv:clone(S.surv)};NET.role='guest';NET.code=code;netStatus('Connecting…');render(true);
+  netStop(true);NET.saved=keepSaved?null:{set:clone(S.set),mon:clone(S.mon),surv:clone(S.surv)};NET.role='guest';NET.code=code;netStatus('Connecting…');render(true);
   const p=new Peer({debug:0});NET.peer=p;
   const connect=()=>{if(NET.role!=='guest')return;const c=p.connect(pid(code),{reliable:true});NET.conn=c;
     c.on('open',()=>{netStatus(`Joined game ${code}`);render(true)});
@@ -939,6 +941,13 @@ async function joinGame(code){
   p.on('open',connect);
   p.on('disconnected',()=>{if(NET.role==='guest')try{p.reconnect()}catch(e){}});
   p.on('error',e=>{if(e.type==='peer-unavailable'){netStatus(`Can’t find game ${code}. Check the code and that the host has the app open — retrying…`);clearTimeout(NET.retry);NET.retry=setTimeout(connect,5000)}else netStatus('Connection problem: '+(e.type||'unknown')+' — retrying…')});
+}
+function takeOver(){
+  const code=NET.code,live=NET.conn&&NET.conn.open;
+  try{const own=localStorage.getItem('kdm-ledger');if(own&&!localStorage.getItem('kdm-ledger-before-host'))localStorage.setItem('kdm-ledger-before-host',own);localStorage.setItem('kdm-host-code',code)}catch(e){}
+  if(live)netSend({t:'handover'});
+  NET.saved=null;netStop(true);localSave();netStatus('Taking over as host…');render(true);
+  setTimeout(hostGame,live?2500:0);
 }
 function netStop(silent){
   const wasGuest=NET.role==='guest';clearTimeout(NET.retry);
@@ -951,8 +960,8 @@ function netStop(silent){
 function netPanel(){
   if(!canNet())return '';
   const st=esc(NET.status||'');
-  if(NET.role==='host')return `<section class="sec net"><h2>Play together <small>hosting</small></h2><p class="mute" style="margin:0">Others open the app, go to Settlement › Play together, and enter:</p><div class="code">${esc(NET.code)}</div><p class="mute" id="netStatus">${st}</p><p class="mute" style="margin:0 0 10px">Keep the app open on this device — it holds the game. Everyone can edit everything, and changes show on every device.</p><button class="danger" id="netStop">Stop hosting</button></section>`;
-  if(NET.role==='guest')return `<section class="sec net"><h2>Play together <small>joined</small></h2><div class="code">${esc(NET.code)}</div><p class="mute" id="netStatus">${st}</p><p class="mute" style="margin:0 0 10px">You’re playing the host’s game. Your own saved game is kept safe and comes back when you leave.</p><button class="danger" id="netStop">Leave game</button></section>`;
+  if(NET.role==='host')return `<section class="sec net"><h2>Play together <small>hosting</small></h2><p class="mute" style="margin:0">Others open the app, go to Settlement › Play together, and enter:</p><div class="code">${esc(NET.code)}</div><p class="mute" id="netStatus">${st}</p><p class="mute" style="margin:0 0 10px">Keep the app open on this device — it holds the game. Everyone can edit everything, and changes show on every device. To move hosting, tap “Take over as host” on the other device.</p><button class="danger" id="netStop">Stop hosting</button></section>`;
+  if(NET.role==='guest')return `<section class="sec net"><h2>Play together <small>joined</small></h2><div class="code">${esc(NET.code)}</div><p class="mute" id="netStatus">${st}</p><p class="mute" style="margin:0 0 10px">You’re playing the host’s game. Your own saved game is kept safe and comes back when you leave.</p><div class="row between"><button class="chip" id="netTake">${S.confirmDel==='take'?'Tap again: host from this device':'Take over as host'}</button><button class="danger" id="netStop">Leave game</button></div>${S.confirmDel==='take'?'<p class="mute" style="margin:8px 0 0">This device will save the game and keep the same code. The old host switches to joined. Your own earlier game is kept as a backup in Export &amp; import.</p>':''}</section>`;
   return `<section class="sec net"><h2>Play together</h2><p class="mute" style="margin:0 0 12px">One device hosts this game and the others join with a code. Everyone can edit, and changes show on every device while the host has the app open. Needs internet.</p>
   <button class="big" id="netHost" style="width:100%">Host this game</button>
   <form class="row" id="netJoinF" style="margin-top:10px;flex-wrap:nowrap"><input id="netCode" placeholder="Game code" autocapitalize="characters" autocomplete="off" maxlength="6" style="text-transform:uppercase"><button class="big">Join</button></form>
@@ -1044,6 +1053,8 @@ $('#app').addEventListener('click',e=>{
   const d=b.dataset,sc=d.sc;
   if(b.id==='netHost'){hostGame();return}
   if(b.id==='netStop'){netStop();return}
+  if(b.id==='netTake'){if(S.confirmDel!=='take'){S.confirmDel='take';return render(true)}S.confirmDel=false;takeOver();return}
+  if(b.id==='xPrev'){let t='';try{const o=JSON.parse(localStorage.getItem('kdm-ledger-before-host')||'{}');t=JSON.stringify({app:'lantern-ledger',v:1,exported:new Date().toISOString(),settlement:o.set||{},monster:o.mon||{},survivors:o.surv||{}},null,2)}catch(e){}return t?download('my-earlier-game-'+stamp()+'.json',t,'application/json'):xmsg('No earlier game found.')}
   if(b.id==='xJson')return download(fname('json'),backup(),'application/json');
   if(b.id==='xHtml')return download(fname('html'),printable(),'text/html');
   if(b.id==='xCopy'){navigator.clipboard?.writeText(backup()).then(()=>xmsg('Backup copied — paste it into a note or message.'),()=>xmsg('Copy was blocked by this browser.'));return}
@@ -1054,7 +1065,7 @@ $('#app').addEventListener('click',e=>{
     S.confirmDel=false;b.textContent='Restore backup';
     return f?f.text().then(restore):restore(txt);
   }
-  if(b.id!=='del'&&b.id!=='newShow')S.confirmDel=false;
+  if(b.id!=='del'&&b.id!=='newShow'&&b.id!=='netTake')S.confirmDel=false;
   if(d.step)return change(sc,o=>setP(o,d.step,(+getP(o,d.step)||0)+(+d.d)));
   if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
