@@ -1357,6 +1357,7 @@ $('#app').addEventListener('click',e=>{
     return f?f.text().then(restore):restore(txt);
   }
   if(b.id!=='del'&&b.id!=='newShow'&&b.id!=='netTake'&&b.id!=='mLoad')S.confirmDel=false;
+  if(d.step==='disc'&&sc==='mon'){const m=S.mon,dir=+d.d;if(dir<0&&!(+m.disc>0))return;return change('mon',o=>{o.disc=(+o.disc||0)+dir;if(dir>0){if((+o.ai||0)>0)o.ai=(+o.ai||0)-1;else o.log=[`Wound with an empty AI deck: shuffle the AI discard in and remove its top card — if there’s no discard left, ${o.name||'the monster'} is defeated`,...(o.log||[])].slice(0,6)}else o.ai=(+o.ai||0)+1})}
   if(d.step)return change(sc,o=>setP(o,d.step,(+getP(o,d.step)||0)+(+d.d)));
   if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
