@@ -574,6 +574,16 @@ async function doScan(file){
   const id=S.open,i=S.gearI,s=S.surv[id];if(!s||i==null||!file)return;
   S.scan={};setScan('Preparing photo…',.05,true);
   try{
+    let ai=null;try{ai=await Promise.race([window.claude?.use?.('sample'),new Promise(r=>setTimeout(()=>r(null),1500))])}catch(e){}
+    if(ai){try{
+      setScan('Claude is reading the card…',.4,true);
+      const r=await ai.json('This is a photo of a Kingdom Death: Monster gear card. Read it and answer with JSON only, no prose: {"n":"card name","t":"weapon" or "armor" or "item","spd":"speed number or empty","acc":"accuracy like 7+ or empty","str":"strength number or empty","arm":"armor value or empty","kw":"keywords under the name, comma separated, lower case","rules":"special rule names with their numbers, comma separated, e.g. Block 1, Provoke","note":"any other rules text on the card, short","aff":["top","right","bottom","left"]} where each aff entry is "", "red", "green" or "blue" for the coloured half-square on that edge. If it is not a gear card, answer {"n":""}.',{images:[file],modelTier:'default'});
+      const g=s.gear[i];
+      if(r&&r.n){for(const k of ['n','t','spd','acc','str','arm','kw','rules','note'])if(r[k]!=null&&String(r[k]).trim())g[k]=String(r[k]).trim().slice(0,400);
+        if(Array.isArray(r.aff)&&r.aff.length===4)g.aff=r.aff.map(x=>AFF.includes(x)?x:'');
+        save(id);S.scan={};setScan(`Read “${g.n}”. Check the fields below and fix anything that’s off.`,1,false);gearModal();render(true);return}
+      setScan('That doesn’t look like a gear card. Try again with the whole card in frame.',0,false);return;
+    }catch(e){if(e&&e.code==='rate_limited'){setScan('Claude is busy — wait a moment and try again.',0,false);return}}}
     const c=await prep(file);
     const w=await getOCR(m=>{if(m&&STEP[m.status])setScan(STEP[m.status],m.status==='recognizing text'?.5+.5*(m.progress||0):.1+.4*(m.progress||0),true)});
     setScan('Reading the card…',.5,true);
