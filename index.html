@@ -203,7 +203,7 @@ body.lg .scard h3{font-size:26px}body.lg .scard .st{font-size:15px}
 .ov tr.dead td{opacity:.55}
 .ov tr[data-open]{cursor:pointer}
 .ov .pos{color:var(--gold);font-weight:700}.ov .neg{color:var(--red);font-weight:700}
-.ov td.t{text-align:left;white-space:normal;min-width:180px;max-width:260px}
+.ov td.t{text-align:left;white-space:normal;min-width:180px;max-width:260px}.ov td.t div{margin-bottom:6px}.ov td.fat{min-width:240px;max-width:320px}.ov td.fat span{font-size:13px;color:var(--mute)}
 .pill{display:inline-block;border-radius:999px;padding:2px 8px;margin:2px 2px 0 0;font-size:12px;background:var(--bg);border:1px solid var(--line)}
 .pill.inj{border-color:var(--red);color:var(--red)}
 .ovw{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow-x:auto;margin-bottom:12px}
@@ -306,13 +306,14 @@ function overview(rows){
   if(!rows.length)return '<p class="mute">No survivors here yet.</p>';
   const num=(v,base)=>{const d=v-(base||0);return `<span class="${d>0?'pos':d<0?'neg':''}">${v>0&&base===0?'+'+v:v}</span>`};
   const pills=(a,c)=>a.filter(Boolean).map(x=>`<span class="pill${c?' '+c:''}">${esc(x)}</span>`).join('')||'<span class="mute">—</span>';
-  return `<div class="ovw"><table class="ov"><thead><tr><th class="n">Survivor · injuries</th><th>Mov</th><th>Acc</th><th>Str</th><th>Eva</th><th>Luck</th><th>Spd</th><th>Surv</th><th>Ins</th><th>XP</th><th>Armor H·A·B·W·L</th><th>Weapon</th><th>Impairments &amp; abilities</th><th>Disorders</th><th>Fighting arts</th></tr></thead><tbody>
+  return `<div class="ovw"><table class="ov"><thead><tr><th class="n">Survivor · injuries</th><th>Mov</th><th>Acc</th><th>Str</th><th>Eva</th><th>Luck</th><th>Spd</th><th>Surv</th><th>Ins</th><th>XP</th><th>Fighting arts</th><th>Weapons (spd · acc · str)</th><th>Armor H·A·B·W·L</th><th>Other gear</th><th>Weapon proficiency</th><th>Impairments &amp; abilities</th><th>Disorders</th></tr></thead><tbody>
   ${rows.map(([id,s])=>`<tr data-open="${id}" class="${s.dead?'dead':''}"><td class="n"><b>${esc(s.name||'Unnamed')}</b><span>${s.dead?'Fallen':s.xp>=16?'Retired':s.hunt?'Hunting':''}${s.skip?' · skip hunt':''}</span>${(s.inj||[]).length?`<div class="ij">${pills(s.inj,'inj')}</div>`:''}</td>
   <td>${num(s.mov,5)}</td><td>${num(s.acc,0)}</td><td>${num(s.str,0)}</td><td>${num(s.eva,0)}</td><td>${num(s.luck,0)}</td><td>${num(s.spd,0)}</td>
   <td>${s.survival}${s.noSpend?' (locked)':''}</td><td>${s.insanity>=3?`<span class="neg">${s.insanity}</span>`:s.insanity}</td><td>${s.xp}</td>
-  <td>${PARTS.map(([k])=>s[k].a).join(' · ')}</td><td>${s.wpType?esc(s.wpType)+' '+s.wp:'—'}</td>
-  <td class="t">${pills((s.abil||'').split('\n'))}</td><td class="t">${pills(s.dis)}</td><td class="t">${pills(s.fa)}${s.noFA?' <span class="neg">cannot use</span>':''}</td></tr>`).join('')}
-  </tbody></table></div><p class="mute">Tap a row to open that survivor. Gold and red mark stats above or below the starting value. Swipe sideways for armor, weapon, impairments, disorders and fighting arts.</p>`;
+  <td class="t fat">${s.fa.some(Boolean)?s.fa.map((v,i)=>v?`<div><b>${esc(v)}</b>${(s.faT||[])[i]?`<br><span>${esc(s.faT[i])}</span>`:''}</div>`:'').join(''):'<span class="mute">—</span>'}${s.noFA?' <span class="neg">cannot use</span>':''}</td>
+  <td class="t">${weapons(s).map(g=>`<div><b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?`<br><span class="mute">${esc(g.rules)}</span>`:''}</div>`).join('')||'<span class="mute">—</span>'}</td><td>${PARTS.map(([k])=>s[k].a).join(' · ')}</td><td class="t">${pills((s.gear||[]).filter(g=>g.n&&g.t!=='weapon').map(g=>g.n+(g.t==='armor'&&g.arm?' ('+g.arm+')':'')))}</td><td>${s.wpType?esc(s.wpType)+' '+s.wp:'—'}</td>
+  <td class="t">${pills((s.abil||'').split('\n'))}</td><td class="t">${pills(s.dis)}</td></tr>`).join('')}
+  </tbody></table></div><p class="mute">Tap a row to open that survivor. Gold and red mark stats above or below the starting value. Swipe sideways for fighting arts with their card instructions, weapons, armor, gear, impairments and disorders.</p>`;
 }
 function sheet(){
   const s=S.surv[S.open],sc=S.open;
@@ -346,6 +347,7 @@ function sheet(){
   </section>
 
   <section class="sec"><h2>Hit locations <small>armor · L · H</small></h2>
+    ${(()=>{const t=gearArmor(s);return t?`<div class="row between" style="margin-bottom:6px"><span class="mute">From gear: ${LOCS5.map(([k,l])=>l+' '+t[k]).join(' · ')}</span><button class="chip" data-armgear data-sc="${sc}">Reset armor to gear</button></div>${S.armMsg?`<p class="injmsg" style="margin:0 0 6px">${esc(S.armMsg)}</p>`:''}`:'<p class="mute" style="margin:0 0 6px">Scan or add armor gear and tap the locations it covers — armor fills in here.</p>'})()}
     ${PARTS.map(([k,l,hasL])=>`<div class="loc"><div><h3>${l}</h3><span class="mute" style="font-size:12px">Heavy injury: knocked down</span></div>
       <div class="arm">${stepper(sc,k+'.a',s[k].a)}</div>
       ${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${sc}">L</button>`:'<span></span>'}
@@ -381,7 +383,7 @@ function sheet(){
     <div class="scan"><label class="big sbtn">Scan fighting art<input type="file" accept="image/*" capture="environment" class="faScan" data-sc="${sc}" hidden></label><label class="chip sbtn2">Choose photo<input type="file" accept="image/*" class="faScan" data-sc="${sc}" hidden></label></div>
     <div class="pbar${(S.faScan||{}).busy?' on':''}" id="faBar"><i style="width:${Math.round(((S.faScan||{}).p||0)*100)}%"></i></div>
     <p class="mute" id="faMsg" aria-live="polite" style="margin:6px 0 10px">${esc((S.faScan||{}).msg||'A scan fills the first empty slot. Check the result before you play.')}</p>
-    <div class="lines">${s.fa.map((v,i)=>`<div class="fa"><div class="row" style="flex-wrap:nowrap">${inp(sc,'fa.'+i,v,'Fighting art '+(i+1))}${v||(s.faT||[])[i]?`<button class="lh" data-faclr="${i}" data-sc="${sc}" aria-label="Clear fighting art ${i+1}" style="flex:none">×</button>`:''}</div>${v||(s.faT||[])[i]?inp(sc,'faT.'+i,(s.faT||[])[i]||'','Rules text from the card',true):''}</div>`).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
+    <div class="lines">${s.fa.map((v,i)=>`<div class="fa"><div class="row" style="flex-wrap:nowrap">${inp(sc,'fa.'+i,v,'Fighting art '+(i+1))}${v||(s.faT||[])[i]?`<button class="lh" data-faclr="${i}" data-sc="${sc}" aria-label="Clear fighting art ${i+1}" style="flex:none">×</button>`:''}</div>${inp(sc,'faT.'+i,(s.faT||[])[i]||'','Card instructions — scanned, or type them in',true)}</div>`).join('')}</div>${tog(sc,'noFA',s.noFA,'Cannot use fighting arts')}
   </section>
   <section class="sec"><h2>Disorders <small>max 3</small></h2>
     <div class="lines">${s.dis.map((v,i)=>inp(sc,'dis.'+i,v,'Disorder')).join('')}</div>
@@ -542,13 +544,18 @@ function parseCard(text){
 }
 
 /* ---------- gear ---------- */
-const gstat=g=>g.t==='weapon'?`${g.spd||'–'} · ${g.acc||'–'} · ${g.str||'–'}`:g.t==='armor'&&g.arm!==''&&g.arm!=null?`Armor ${g.arm}`:'';
+const LOCS5=[['head','Head'],['arms','Arms'],['body','Body'],['waist','Waist'],['legs','Legs']];
+function gearArmor(s){const t={head:0,arms:0,body:0,waist:0,legs:0};let any=false;for(const g of s.gear||[]){if(g.t!=='armor')continue;const v=parseInt(g.arm,10);if(!v||!(g.loc||[]).length)continue;any=true;for(const l of g.loc)if(l in t)t[l]+=v}return any?t:null}
+function applyArmor(s){const t=gearArmor(s);if(!t)return false;for(const [k] of LOCS5)s[k].a=t[k];return true}
+const weapons=s=>(s.gear||[]).filter(g=>g.n&&g.t==='weapon');
+const gstat=g=>g.t==='weapon'?`${g.spd||'–'} · ${g.acc||'–'} · ${g.str||'–'}`:g.t==='armor'&&g.arm!==''&&g.arm!=null?`Armor ${g.arm}${(g.loc||[]).length?' '+g.loc.map(l=>l[0].toUpperCase()).join(''):''}`:'';
 function gearGrid(s,sc,ro){
   return `<div class="grid">${s.gear.map((g,i)=>{
     const a=g.aff||[],st=['top','right','bottom','left'].map((side,j)=>a[j]?`border-${side}-color:${({red:'#e0483e',green:'#4fb35a',blue:'#3d7be0'})[a[j]]}`:'').filter(Boolean).join(';');
     const sub=gstat(g)||g.rules||g.note||'';
     return `<button class="g${g.n?'':' empty'}" ${ro?'':`data-gear="${i}" data-sc="${sc}"`} style="${st}">${g.n?`<span>${esc(g.n)}${sub?`<small>${esc(sub)}</small>`:''}</span>`:'G'}</button>`}).join('')}</div>`;
 }
+const glossHTML=g=>{const d=defs(g);return d.length?`<div class="gloss">${d.map(k=>`<p><b>${esc(k)}:</b> ${esc(GLOSS[k])}</p>`).join('')}</div>`:''};
 const defs=g=>{const terms=[...(g.rules||'').split(','),...(g.kw||'').split(',')].map(x=>x.trim().replace(/\s*\d+$/,'')).filter(Boolean);const seen=new Set();return terms.map(t=>Object.keys(GLOSS).find(k=>norm(k)===norm(t))).filter(k=>k&&!seen.has(k)&&seen.add(k))};
 function gearModal(){
   const s=S.surv[S.open],i=S.gearI;if(!s||i==null){$('#modal').className='';return}
@@ -560,10 +567,10 @@ function gearModal(){
   <p class="mute" id="scanMsg" aria-live="polite" style="margin:6px 0 10px">${esc(sm.msg||'Lay the card flat in good light and fill the frame with it. Everything is read on this device.')}</p>
   <div class="lines">${inp(sc,p+'n',g.n,'Gear card name')}
   <div class="chips">${[['weapon','Weapon'],['armor','Armor'],['item','Item']].map(([k,l])=>`<button class="chip${g.t===k?' on':''}" data-gt="${k}">${l}</button>`).join('')}</div>
-  ${g.t==='weapon'?`<div class="sts"><label>Speed${inp(sc,p+'spd',g.spd||'','3')}</label><label>Accuracy${inp(sc,p+'acc',g.acc||'','7+')}</label><label>Strength${inp(sc,p+'str',g.str||'','1')}</label></div>`:g.t==='armor'?`<div class="sts"><label>Armor${inp(sc,p+'arm',g.arm||'','1')}</label></div>`:''}
+  ${g.t==='weapon'?`<div class="sts"><label>Speed${inp(sc,p+'spd',g.spd||'','3')}</label><label>Accuracy${inp(sc,p+'acc',g.acc||'','7+')}</label><label>Strength${inp(sc,p+'str',g.str||'','1')}</label></div>`:g.t==='armor'?`<div class="sts"><label>Armor${inp(sc,p+'arm',g.arm||'','1')}</label></div><p class="mute" style="margin:0">Which locations does it cover?</p><div class="chips">${LOCS5.map(([k,l])=>`<button class="chip${(g.loc||[]).includes(k)?' on':''}" data-gloc="${k}">${l}</button>`).join('')}</div>`:''}
   ${inp(sc,p+'kw',g.kw||'','Keywords, e.g. weapon, melee, whip')}
   ${inp(sc,p+'rules',g.rules||'','Special rules, e.g. Provoke, Block 1')}
-  ${d.length?`<div class="gloss">${d.map(k=>`<p><b>${esc(k)}:</b> ${esc(GLOSS[k])}</p>`).join('')}</div>`:''}
+  <div id="glossBox">${glossHTML(g)}</div>
   ${inp(sc,p+'note',g.note,'Other card text and notes',true)}</div>
   ${sm.raw?`<details><summary>What the scanner read</summary><pre class="raw"></pre></details>`:''}
   <p class="mute" style="margin:12px 0 0">Affinities on each edge</p>
@@ -581,10 +588,11 @@ async function doScan(file){
     let ai=null;try{ai=await Promise.race([window.claude?.use?.('sample'),new Promise(r=>setTimeout(()=>r(null),1500))])}catch(e){}
     if(ai){try{
       setScan('Claude is reading the card…',.4,true);
-      const r=await ai.json('This is a photo of a Kingdom Death: Monster gear card. Read it and answer with JSON only, no prose: {"n":"card name","t":"weapon" or "armor" or "item","spd":"speed number or empty","acc":"accuracy like 7+ or empty","str":"strength number or empty","arm":"armor value or empty","kw":"keywords under the name, comma separated, lower case","rules":"special rule names with their numbers, comma separated, e.g. Block 1, Provoke","note":"any other rules text on the card, short","aff":["top","right","bottom","left"]} where each aff entry is "", "red", "green" or "blue" for the coloured half-square on that edge. If it is not a gear card, answer {"n":""}.',{images:[file],modelTier:'default'});
+      const r=await ai.json('This is a photo of a Kingdom Death: Monster gear card. Read it and answer with JSON only, no prose: {"n":"card name","t":"weapon" or "armor" or "item","spd":"speed number or empty","acc":"accuracy like 7+ or empty","str":"strength number or empty","arm":"armor value or empty","loc":["for armor only: the hit locations it covers, from head, arms, body, waist, legs"],"kw":"keywords under the name, comma separated, lower case","rules":"special rule names with their numbers, comma separated, e.g. Block 1, Provoke","note":"any other rules text on the card, short","aff":["top","right","bottom","left"]} where each aff entry is "", "red", "green" or "blue" for the coloured half-square on that edge. If it is not a gear card, answer {"n":""}.',{images:[file],modelTier:'default'});
       const g=s.gear[i];
       if(r&&r.n){for(const k of ['n','t','spd','acc','str','arm','kw','rules','note'])if(r[k]!=null&&String(r[k]).trim())g[k]=String(r[k]).trim().slice(0,400);
         if(Array.isArray(r.aff)&&r.aff.length===4)g.aff=r.aff.map(x=>AFF.includes(x)?x:'');
+        if(Array.isArray(r.loc))g.loc=r.loc.map(x=>String(x).toLowerCase()).filter(x=>LOCS5.some(l=>l[0]===x));if(g.t==='armor')S.armDirty=true;
         save(id);S.scan={};setScan(`Read “${g.n}”. Check the fields below and fix anything that’s off.`,1,false);gearModal();render(true);return}
       setScan('That doesn’t look like a gear card. Try again with the whole card in frame.',0,false);return;
     }catch(e){if(e&&e.code==='rate_limited'){setScan('Claude is busy — wait a moment and try again.',0,false);return}}}
@@ -606,26 +614,28 @@ async function doScan(file){
     const g=s.gear[i];
     for(const k of ['n','t','spd','acc','str','arm','kw','rules'])if(r[k])g[k]=r[k];
     if(r.note&&!g.note)g.note=r.note;
+    if(g.t==='armor')S.armDirty=true;
     save(id);
     S.scan={raw:r.raw};
-    setScan(r.n?`Read “${r.n}”. Check the fields below and fix anything the camera got wrong.`:'Couldn’t read the card name. Try again closer, flat and well lit, or type it in.',1,false);
+    setScan(r.n?`Read “${r.n}”. Check the fields below and fix anything the camera got wrong.${r.t==='armor'?' Tap the locations it covers.':''}`:'Couldn’t read the card name. Try again closer, flat and well lit, or type it in.',1,false);
     gearModal();render(true);
   }catch(e){setScan('The card reader couldn’t start or read the photo. Check you’re online for the first scan, then try again.',0,false)}
 }
 $('#modal').addEventListener('change',e=>{
   if(e.target.classList.contains('scanIn')){const f=e.target.files[0];e.target.value='';doScan(f);return}
-  if(e.target.dataset.k&&/\.rules$|\.kw$/.test(e.target.dataset.k))gearModal();
+  if(e.target.dataset.k&&/\.rules$|\.kw$/.test(e.target.dataset.k)){const g=S.surv[S.open]?.gear[S.gearI],bx=$('#glossBox');if(g&&bx)bx.innerHTML=glossHTML(g)}
 });
 $('#modal').addEventListener('click',e=>{
-  if(e.target.id==='modal'){S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
+  if(e.target.id==='modal'){const s0=S.surv[S.open];if(S.armDirty&&s0&&applyArmor(s0)){save(S.open);S.armMsg='Armor updated from your gear grid.'}S.armDirty=false;S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
   const b=e.target.closest('button');if(!b)return;
   const s=S.surv[S.open],g=s?.gear[S.gearI];if(!g)return;
-  if(b.hasAttribute('data-close')){S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
-  if(b.hasAttribute('data-clear')){s.gear[S.gearI]={n:'',note:'',aff:['','','','']};S.scan=null;save(S.open);return gearModal()}
-  if(b.dataset.gt){g.t=g.t===b.dataset.gt?'':b.dataset.gt;save(S.open);return gearModal()}
+  if(b.hasAttribute('data-close')){if(S.armDirty&&applyArmor(s)){save(S.open);S.armMsg='Armor updated from your gear grid.'}S.armDirty=false;S.gearI=null;S.scan=null;$('#modal').className='';return render(true)}
+  if(b.hasAttribute('data-clear')){if(g.t==='armor')S.armDirty=true;s.gear[S.gearI]={n:'',note:'',aff:['','','','']};S.scan=null;save(S.open);return gearModal()}
+  if(b.dataset.gt){g.t=g.t===b.dataset.gt?'':b.dataset.gt;S.armDirty=true;save(S.open);return gearModal()}
+  if(b.dataset.gloc){g.loc=g.loc||[];const k=b.dataset.gloc;g.loc=g.loc.includes(k)?g.loc.filter(x=>x!==k):[...g.loc,k];S.armDirty=true;save(S.open);return gearModal()}
   if(b.dataset.aff){g.aff=g.aff||['','','',''];g.aff[+b.dataset.aff]=b.dataset.v;save(S.open);gearModal()}
 });
-$('#modal').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const o=target(el.dataset.sc);if(!o)return;setP(o,k,el.value);save(el.dataset.sc)});
+$('#modal').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;if(/\.arm$/.test(k))S.armDirty=true;const o=target(el.dataset.sc);if(!o)return;setP(o,k,el.value);save(el.dataset.sc)});
 
 const FA_NAMES=['Ambidextrous','Berserker','Clutch Fighter','Combo Master','Crazed','Crossarm Block','Double Dash','Extra Sense','Last Man Standing','Leader','Mighty Strike','Orator of Death','Rhythm Chaser','Strategist','Thrill Seeker','Timeless Eye','Tough','Tumble','Unconscious Fighter','King\'s Step','Red Fist','Swordsman\'s Promise','Zero Presence'];
 function setFa(msg,p,busy){S.faScan={msg,p,busy};const m=$('#faMsg');if(m)m.textContent=msg;const b=$('#faBar');if(b){b.classList.toggle('on',!!busy);b.firstElementChild.style.width=Math.round((p||0)*100)+'%'}}
@@ -678,7 +688,7 @@ function tableView(){
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
     ${saRow(id,s)}${hlRow(id,s)}
-    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${(s.faT||[])[i]?' — '+esc(s.faT[i]):''}</p>`:'').join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
+    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${weapons(s).length?`<p class="effl">${weapons(s).map(g=>`<b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?' · '+esc(g.rules):''}`).join('<br>')}</p>`:''}${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}${s.fa.some(Boolean)?`<details><summary>Fighting arts${s.noFA?' (can’t use)':''}</summary>${s.fa.map((v,i)=>v?`<p class="fal"><b>${esc(v)}</b>${(s.faT||[])[i]?' — '+esc(s.faT[i]):''}</p>`:'').join('')}</details>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
   <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
 }
 function showdown(){
@@ -900,6 +910,7 @@ $('#app').addEventListener('click',e=>{
   if(d.box)return change(sc,o=>{const v=getP(o,d.box),i=+d.i;setP(o,d.box,v===i?i-1:i)});
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
   if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
+  if(d.armgear!=null){const o=S.surv[sc];if(o&&applyArmor(o)){save(sc);S.armMsg='Armor reset to your gear grid.'}return render(true)}
   if(d.faclr!=null)return change(sc,o=>{o.fa[+d.faclr]='';o.faT=o.faT||['','',''];o.faT[+d.faclr]=''});
   if(d.gear!=null){S.gearI=+d.gear;return gearModal()}
   if(d.spend)return change(sc,o=>{o.sd[d.spend]=Math.max(0,(o.sd[d.spend]||0)-1)});
@@ -923,7 +934,7 @@ $('#app').addEventListener('click',e=>{
   if(d.lv){S.listView=d.lv;try{localStorage.setItem('kdm-list',d.lv)}catch(e){}return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
   if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
-  if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';S.faScan=null;render(true);scrollTo(0,0);return}
+  if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';S.faScan=null;S.armMsg='';render(true);scrollTo(0,0);return}
   if(b.id==='back'){S.open=null;render(true);scrollTo(0,0);return}
   if(b.id==='newSurv'){const id=uid();S.surv[id]=defSurv();S.open=id;save(id);render(true);scrollTo(0,0);setTimeout(()=>$('[data-k="name"]')?.focus(),50);return}
   if(b.id==='del'){
