@@ -193,6 +193,22 @@ body.lg .hl{font-size:14px}body.lg .hl .lh{height:46px;font-size:15px}body.lg .h
 body.lg .legend{font-size:15px}body.lg nav.tabs button{font-size:17px;min-height:58px}
 body.lg .scard h3{font-size:26px}body.lg .scard .st{font-size:15px}
 </style>
+<style>
+.ov{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px}
+.ov th,.ov td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;vertical-align:top}
+.ov th{font-size:12px;color:var(--mute);font-weight:600;background:var(--card)}
+.ov td.n,.ov th.n{position:sticky;left:0;background:var(--card);text-align:left;z-index:1;border-right:1px solid var(--line)}
+.ov td.n b{font:20px Marcellus,serif;display:block}
+.ov td.n span{font-size:12px;color:var(--mute)}.ov td.n{white-space:normal;min-width:110px;max-width:150px}.ov td.n .ij .pill{color:var(--red)}
+.ov tr.dead td{opacity:.55}
+.ov tr[data-open]{cursor:pointer}
+.ov .pos{color:var(--gold);font-weight:700}.ov .neg{color:var(--red);font-weight:700}
+.ov td.t{text-align:left;white-space:normal;min-width:180px;max-width:260px}
+.pill{display:inline-block;border-radius:999px;padding:2px 8px;margin:2px 2px 0 0;font-size:12px;background:var(--bg);border:1px solid var(--line)}
+.pill.inj{border-color:var(--red);color:var(--red)}
+.ovw{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow-x:auto;margin-bottom:12px}
+body.lg .ov{font-size:16px}body.lg .pill{font-size:14px}
+</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
@@ -216,15 +232,15 @@ const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or int
 const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
 
 const defSet=()=>({name:'',limit:1,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
-const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
+const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
 const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'survivors',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
 const SDTOK=[['acc','Acc'],['str','Str'],['eva','Eva'],['luck','Luck'],['spd','Spd'],['mov','Mov']];
 const AFF=['','red','green','blue'],SIDES=['Top','Right','Bottom','Left'];
 const fill=(d,o)=>{for(const k in d){if(o[k]===undefined)o[k]=d[k];else if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])&&typeof o[k]==='object')fill(d[k],o[k])}return o};
 
-const S={set:defSet(),mon:defMon(),surv:{},tab:'surv',open:null,filter:'alive',confirmDel:false,gearI:null,sdView:'table'};
-try{S.sdView=localStorage.getItem('kdm-view')||'table';document.body.classList.toggle('lg',localStorage.getItem('kdm-big')!=='0')}catch(e){document.body.classList.add('lg')}
+const S={set:defSet(),mon:defMon(),surv:{},tab:'surv',open:null,filter:'alive',confirmDel:false,gearI:null,sdView:'table',listView:'cards'};
+try{S.sdView=localStorage.getItem('kdm-view')||'table';S.listView=localStorage.getItem('kdm-list')||'cards';document.body.classList.toggle('lg',localStorage.getItem('kdm-big')!=='0')}catch(e){document.body.classList.add('lg')}
 let db=null,mode='wait';const pending={},timers={};
 
 function getP(o,p){return p.split('.').reduce((a,k)=>a?.[k],o)}
@@ -262,7 +278,9 @@ function list(){
   const f=S.filter;
   const shown=all.filter(([,s])=>f==='all'||(f==='alive'&&!s.dead)||(f==='dead'&&s.dead)||(f==='hunt'&&s.hunt&&!s.dead));
   const alive=all.filter(([,s])=>!s.dead).length,hunting=all.filter(([,s])=>s.hunt&&!s.dead).length;
-  return `<button class="add" id="newSurv">+ New survivor</button>
+  const lv=`<div class="vt"><button data-lv="cards" class="${S.listView==='cards'?'on':''}">Cards</button><button data-lv="ov" class="${S.listView==='ov'?'on':''}">Overview</button></div>`;
+  if(S.listView==='ov')return `${lv}<div class="chips" style="margin-bottom:12px">${[['alive','Alive '+alive],['hunt','Hunting party '+hunting+'/4'],['dead','Fallen'],['all','All']].map(([k,l])=>`<button class="chip${f===k?' on':''}" data-filter="${k}">${l}</button>`).join('')}</div>${overview(shown)}`;
+  return `${lv}<button class="add" id="newSurv">+ New survivor</button>
   <div class="chips" style="margin-bottom:12px">${[['alive','Alive '+alive],['hunt','Hunting party '+hunting+'/4'],['dead','Fallen'],['all','All']].map(([k,l])=>`<button class="chip${f===k?' on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
   <div class="slist">${shown.length?shown.map(([id,s])=>{
     const ret=s.xp>=16;
@@ -271,6 +289,18 @@ function list(){
     <div class="st"><span>Survival <b>${s.survival}</b></span><span>Insanity <b>${s.insanity}</b></span><span>Mov <b>${s.mov}</b></span><span>Acc <b>${s.acc}</b></span><span>Str <b>${s.str}</b></span><span>Eva <b>${s.eva}</b></span><span>Luck <b>${s.luck}</b></span><span>Spd <b>${s.spd}</b></span>${s.wpType?`<span>${esc(s.wpType)} <b>${s.wp}</b></span>`:''}</div></button>`}).join(''):`<p class="mute">No survivors here yet. Tap “New survivor” to add the first.</p>`}</div>`;
 }
 
+function overview(rows){
+  if(!rows.length)return '<p class="mute">No survivors here yet.</p>';
+  const num=(v,base)=>{const d=v-(base||0);return `<span class="${d>0?'pos':d<0?'neg':''}">${v>0&&base===0?'+'+v:v}</span>`};
+  const pills=(a,c)=>a.filter(Boolean).map(x=>`<span class="pill${c?' '+c:''}">${esc(x)}</span>`).join('')||'<span class="mute">—</span>';
+  return `<div class="ovw"><table class="ov"><thead><tr><th class="n">Survivor · injuries</th><th>Mov</th><th>Acc</th><th>Str</th><th>Eva</th><th>Luck</th><th>Spd</th><th>Surv</th><th>Ins</th><th>XP</th><th>Armor H·A·B·W·L</th><th>Weapon</th><th>Impairments &amp; abilities</th><th>Disorders</th><th>Fighting arts</th></tr></thead><tbody>
+  ${rows.map(([id,s])=>`<tr data-open="${id}" class="${s.dead?'dead':''}"><td class="n"><b>${esc(s.name||'Unnamed')}</b><span>${s.dead?'Fallen':s.xp>=16?'Retired':s.hunt?'Hunting':''}${s.skip?' · skip hunt':''}</span>${(s.inj||[]).length?`<div class="ij">${pills(s.inj,'inj')}</div>`:''}</td>
+  <td>${num(s.mov,5)}</td><td>${num(s.acc,0)}</td><td>${num(s.str,0)}</td><td>${num(s.eva,0)}</td><td>${num(s.luck,0)}</td><td>${num(s.spd,0)}</td>
+  <td>${s.survival}${s.noSpend?' (locked)':''}</td><td>${s.insanity>=3?`<span class="neg">${s.insanity}</span>`:s.insanity}</td><td>${s.xp}</td>
+  <td>${PARTS.map(([k])=>s[k].a).join(' · ')}</td><td>${s.wpType?esc(s.wpType)+' '+s.wp:'—'}</td>
+  <td class="t">${pills((s.abil||'').split('\n'))}</td><td class="t">${pills(s.dis)}</td><td class="t">${pills(s.fa)}${s.noFA?' <span class="neg">cannot use</span>':''}</td></tr>`).join('')}
+  </tbody></table></div><p class="mute">Tap a row to open that survivor. Gold and red mark stats above or below the starting value. Swipe sideways for armor, weapon, impairments, disorders and fighting arts.</p>`;
+}
 function sheet(){
   const s=S.surv[S.open],sc=S.open;
   if(!s)return list();
@@ -325,6 +355,12 @@ function sheet(){
     <div><h2>Understanding</h2>${boxes(sc,'und',9,s.und,[3,9])}
       <div class="legend"><span class="${s.und>=3?'hit':''}">3 · Insight</span><span class="${s.und>=9?'hit':''}">9 · White Secret</span></div>
       <div style="margin-top:8px">${UND.map(([k,n,d])=>`<button class="opt${s.uAb===k?' on':''}" data-pick="uAb" data-v="${k}" data-sc="${sc}"><span class="rd"></span><span><b>${n}:</b> ${d}</span></button>`).join('')}</div></div>
+  </section>
+
+  <section class="sec"><h2>Permanent injuries</h2>
+    <div class="chips">${(s.inj||[]).map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="inj" data-i="${i}" data-sc="${sc}" aria-label="Remove">×</button></span>`).join('')||'<span class="mute">None yet</span>'}</div>
+    <form class="row" data-add="inj" data-sc="${sc}" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="e.g. Dismembered arm"><button class="big">Add</button></form>
+    <p class="mute" style="margin:8px 0 0">Change the attribute too if the injury gives a permanent penalty.</p>
   </section>
 
   <section class="sec"><h2>Fighting arts <small>max 3</small></h2>
@@ -388,7 +424,7 @@ function tableView(){
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
     ${saRow(id,s)}${hlRow(id,s)}
-    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p></section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
+    <p class="effl">${STATS.map(([k,l])=>`${l.slice(0,3)} <b>${s[k]}</b>${t(k)}`).join(' · ')}</p>${(s.inj||[]).length?`<div>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}</section>`}).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Open a survivor and switch on “Hunting”.</p></section>'}</div>
   <details class="sec ref"><summary>Rules reference</summary>${REF}</details>`;
 }
 function showdown(){
@@ -536,6 +572,7 @@ function printable(){
   <p><b>Weapon proficiency:</b> ${e(s.wpType||'—')} ${bx(9,s.wp,[3,9])}</p>
   <p><b>Courage</b> ${bx(9,s.courage,[3,9])} ${e((COUR.find(c=>c[0]===s.cAb)||[,''])[1])} &nbsp; <b>Understanding</b> ${bx(9,s.und,[3,9])} ${e((UND.find(c=>c[0]===s.uAb)||[,''])[1])}</p>
   <div class="gg">${s.gear.map(g=>`<div>${e(g.n)}${g.note?`<small>${e(g.note)}</small>`:''}</div>`).join('')}</div>
+  <p><b>Permanent injuries:</b> ${e((s.inj||[]).join(', ')||'—')}</p>
   <p><b>Fighting arts:</b> ${e(s.fa.filter(Boolean).join(', ')||'—')}${s.noFA?' (cannot use)':''}</p>
   <p><b>Disorders:</b> ${e(s.dis.filter(Boolean).join(', ')||'—')}</p>
   <p><b>Abilities &amp; impairments:</b> ${e(s.abil||'—')}${s.skip?' · skip next hunt':''}</p>
@@ -591,6 +628,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender)render()}
 /* ---------- events ---------- */
 function change(sc,fn){const o=target(sc);if(!o)return;fn(o);save(sc);render(true)}
 $('#app').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-open]');if(tr&&!e.target.closest('button')){S.open=tr.dataset.open;S.confirmDel=false;render(true);scrollTo(0,0);return}
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset,sc=d.sc;
   if(b.id==='xJson')return download(fname('json'),backup(),'application/json');
@@ -624,7 +662,8 @@ $('#app').addEventListener('click',e=>{
     return render(true);
   }
   if(d.pick)return change(sc,o=>setP(o,d.pick,getP(o,d.pick)===d.v?'':d.v));
-  if(d.rm){e.preventDefault();return change('set',o=>o[d.rm].splice(+d.i,1))}
+  if(d.rm){e.preventDefault();return change(sc||'set',o=>{o[d.rm]=o[d.rm]||[];o[d.rm].splice(+d.i,1)})}
+  if(d.lv){S.listView=d.lv;try{localStorage.setItem('kdm-list',d.lv)}catch(e){}return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
   if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
   if(d.open){S.open=d.open;S.confirmDel=false;render(true);scrollTo(0,0);return}
@@ -645,7 +684,7 @@ $('#app').addEventListener('input',e=>{
 });
 $('#app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,i=f.querySelector('input'),v=i.value.trim();if(!v)return;
-  i.value='';change('set',o=>o[f.dataset.add].push(v));
+  i.value='';change(f.dataset.sc||'set',o=>{o[f.dataset.add]=o[f.dataset.add]||[];o[f.dataset.add].push(v)});
 });
 $('#t-surv').onclick=()=>{S.tab='surv';render(true);scrollTo(0,0)};
 $('#t-set').onclick=()=>{S.tab='set';render(true);scrollTo(0,0)};
