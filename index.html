@@ -11,7 +11,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d0d0c;--card:#181816;--ink:#ece9e1;--mute:#9a978e;--line:#2e2d29;--gold:#e9b23a;--goldbg:#2c2210;--red:#ff7a70}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0d0d0c;--card:#181816;--ink:#ece9e1;--mute:#9a978e;--line:#2e2d29;--gold:#e9b23a;--goldbg:#2c2210;--red:#ff7a70}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.05}
 button,input,textarea,select{font:inherit;color:inherit}
 input,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
@@ -24,7 +24,7 @@ button{cursor:pointer;border:0;background:none}
 header.top{background:#0d0d0c;color:#ece9e1;padding:calc(env(safe-area-inset-top) + 10px) 14px 12px}
 .hrow{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
 .htxt{flex:1}
-header.top h1{font-size:28px}
+header.top h1{font-size:24px}
 header.top p{margin:2px 0 0;color:#a9a59b;font-size:14px}
 .lantern{width:52px;height:52px;flex:none}
 .hctl{display:flex;gap:6px;align-items:center;--claude-color:#ece9e1;--claude-background:#232320;--claude-height:44px;--claude-radius:12px}
@@ -44,20 +44,20 @@ header.slim .lantern,header.slim #sub{display:none}header.slim h1{font-size:22px
 
 <style>
 main{max-width:720px;margin:0 auto;padding:16px 14px calc(env(safe-area-inset-bottom) + 96px)}
-.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
-.sec h2{font-size:24px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.sec h2{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sec h2 small{font:500 13px Inter,sans-serif;color:var(--mute)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 .mute{color:var(--mute);font-size:14px}
-.chip{border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px;background:var(--card);display:inline-flex;align-items:center;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px;background:var(--card);display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.gold.on{background:var(--gold);border-color:var(--gold);color:#111}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .step button{width:44px;height:44px;font-size:22px;color:var(--mute)}
 .step button:active{background:var(--goldbg)}
-.step output{min-width:38px;text-align:center;font:600 20px Inter,sans-serif}
+.step output{min-width:34px;text-align:center;font:600 17px Inter,sans-serif}
 .boxes{display:flex;flex-wrap:wrap;gap:5px}
 .bx{width:30px;height:34px;border:2px solid var(--line);border-radius:6px;background:var(--card);position:relative}
 .bx.ms{border-color:var(--ink);border-width:3px}
@@ -79,7 +79,7 @@ nav.tabs button{color:#a9a59b;min-height:52px;border-radius:12px;font:600 15px I
 nav.tabs button.on{background:#232320;color:#ffd66b}
 .slist{display:grid;gap:10px}
 .scard{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%}
-.scard h3{font-size:22px}
+.scard h3{font-size:19px}
 .scard .st{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
 .scard .st b{color:var(--ink)}
 .tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--goldbg);color:var(--gold);align-self:start}
@@ -93,7 +93,7 @@ nav.tabs button.on{background:#232320;color:#ffd66b}
 .stat .step button{width:36px}
 .loc{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .loc:first-of-type{border-top:0}
-.loc h3{font-size:20px}
+.loc h3{font-size:17px}
 .lh{width:44px;height:44px;border:2px solid var(--ink);border-radius:8px;font-weight:700;font-size:14px}
 .lh.h{border-width:4px}
 .lh.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -167,7 +167,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-bottom:14px}
 .tc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
 .tc.act{border:2px solid var(--gold)}
-.tc h3{font-size:22px}
+.tc h3{font-size:19px}
 .tcs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .tct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tct button{min-height:52px;border-radius:12px;border:2px solid var(--line);font-weight:600;font-size:14px;line-height:1.1}
@@ -223,6 +223,31 @@ pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;bo
 </style>
 <style>.fa{display:grid;gap:6px}.fa textarea{font-size:15px}.fal{margin:0;font-size:14px}.fal b{font-weight:600}</style>
 <style>.net .code{font:700 40px/1.1 Inter,sans-serif;letter-spacing:.18em;text-align:center;background:var(--goldbg);color:var(--ink);border-radius:14px;padding:14px 8px;margin:10px 0}</style>
+<style>
+.vt3{grid-template-columns:1fr 1fr 1fr}
+.dtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:#0d0d0c;color:#ece9e1;border-radius:14px;padding:12px 16px;margin-bottom:10px}
+.dtop h2{font-size:24px;margin:0}.dtop .k{font-size:12px;color:#a9a59b;display:block}.dtop .v{font:700 22px Inter,sans-serif}
+.dtop .tg{background:#2c2210;color:#ffd66b;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.disp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start}
+.dc.act{border:2px solid var(--gold)}
+.dc h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.dc h3 small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big2 div{background:var(--bg);border-radius:10px;padding:6px 8px;text-align:center;font-size:12px;color:var(--mute)}
+.big2 b{display:block;font:700 30px/1.1 Inter,sans-serif;color:var(--ink)}
+.big2 .warn b{color:var(--red)}
+.tokr{display:flex;gap:6px;flex-wrap:wrap}.tokr span{border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;color:var(--mute)}.tokr span.on{border-color:var(--gold);background:var(--goldbg);color:var(--ink)}
+.att{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center}
+.att div{background:var(--bg);border-radius:8px;padding:4px 2px;font-size:11px;color:var(--mute)}.att b{display:block;font:700 18px Inter,sans-serif;color:var(--ink)}.att i{font-style:normal;color:var(--gold);font-weight:700;font-size:11px}
+.hlt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:var(--mute)}
+.hlt b{display:block;font:700 18px Inter,sans-serif;color:var(--ink)}
+.hlt .bx2{display:inline-block;min-width:20px;border:2px solid var(--ink);border-radius:5px;font-size:10px;font-weight:700;margin:2px 1px;color:var(--ink)}
+.hlt .bx2.h{border-width:3px}.hlt .bx2.on{background:var(--red);border-color:var(--red);color:#fff}
+.dsec{font-size:13px}.dsec h4{margin:0 0 3px;font:600 11px Inter,sans-serif;color:var(--mute);text-transform:none}
+.dsec p{margin:0 0 4px}.dsec p b{font-weight:600}.dsec .mute{font-size:12px}
+.sachips{display:flex;flex-wrap:wrap;gap:4px}.sachips span{border:1px solid var(--gold);border-radius:999px;padding:2px 8px;font-size:12px}.sachips span.off{opacity:.35;border-color:var(--line)}
+@media(min-width:960px){.disp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
 <div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist></div>
 <div id="modal"><div class="pane" id="mpane"></div></div>
@@ -255,7 +280,7 @@ const AFF=['','red','green','blue'],SIDES=['Top','Right','Bottom','Left'];
 const fill=(d,o)=>{for(const k in d){if(o[k]===undefined)o[k]=d[k];else if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])&&typeof o[k]==='object')fill(d[k],o[k])}return o};
 
 const S={set:defSet(),mon:defMon(),surv:{},tab:'surv',open:null,filter:'alive',confirmDel:false,gearI:null,sdView:'table',listView:'cards'};
-try{S.sdView=localStorage.getItem('kdm-view')||'table';S.listView=localStorage.getItem('kdm-list')||'cards';document.body.classList.toggle('lg',localStorage.getItem('kdm-big')!=='0')}catch(e){document.body.classList.add('lg')}
+try{S.sdView=localStorage.getItem('kdm-view')||'table';S.listView=localStorage.getItem('kdm-list')||'cards';document.body.classList.toggle('lg',localStorage.getItem('kdm-big')==='1')}catch(e){}
 let db=null,mode='wait';const pending={},timers={};
 
 function getP(o,p){return p.split('.').reduce((a,k)=>a?.[k],o)}
@@ -556,7 +581,7 @@ async function loadCards(){
   try{const r=await fetch('cards.json');if(r.ok){indexCards(await r.json());return}}catch(e){}
   const el=document.getElementById('cardsData');if(el){try{indexCards(JSON.parse(el.textContent))}catch(e){}}
 }
-const card=(k,n)=>CIX[k].get(ckey(n));
+const card=(k,n)=>CIX[k].get(ckey(n));const cardOf=card;
 function bestName(lines,names){let best={s:0,n:'',i:-1};lines.slice(0,12).forEach((l,i)=>{for(const c of [l,lines[i+1]?l+' '+lines[i+1]:''].filter(Boolean)){const a=norm(c);if(a.length<3)continue;for(const g of names){const b=norm(g);if(Math.abs(a.length-b.length)>6)continue;const sc=1-lev(a,b)/Math.max(a.length,b.length);if(sc>best.s)best={s:sc,n:g,i}}}});return best}
 function rulesFrom(c){if(c.rules)return c.rules;const out=[];for(const m of (c.d||'').matchAll(/(^|\n)([A-Z][A-Za-z -]{2,20}?)(?: (\d+))?:/g)){const k=Object.keys(GLOSS).find(x=>norm(x)===norm(m[2]));if(k)out.push(k+(m[3]?' '+m[3]:''))}return out.join(', ')}
 function applyGear(g,c){g.n=c.n;g.t=c.t||'';g.kw=c.kw||'';g.spd=c.spd||'';g.acc=c.acc||'';g.str=c.str||'';g.arm=c.arm||'';g.loc=c.loc?[...c.loc]:[];g.rules=rulesFrom(c);g.note=c.d||'';if(c.aff)g.aff=[...c.aff];g.cat=c.x||'';if(g.t==='armor')S.armDirty=true}
@@ -697,9 +722,37 @@ const REF=`<p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation
     <p>At the end of your act, lose any unspent tokens.</p>
     <p><b>Dodge:</b> avoid the damage from a hit. <b>Dash:</b> gain +1 move and use it at once. <b>Surge:</b> gain +1 activation and use it at once. <b>Encourage:</b> call out to a fellow survivor; they stand if knocked down.</p>
     <p><b>Fist &amp; Tooth</b> (unarmed, melee): speed 2 · accuracy 8+ · strength 0. <b>Deadly:</b> +1 luck when you attack with it.</p>`;
-const vt=()=>`<div class="vt"><button data-view="table" class="${S.sdView==='table'?'on':''}">Whole party</button><button data-view="detail" class="${S.sdView==='detail'?'on':''}">Detailed</button></div>`;
+const vt=()=>`<div class="vt vt3"><button data-view="table" class="${S.sdView==='table'?'on':''}">Phone controls</button><button data-view="display" class="${S.sdView==='display'?'on':''}">Table display</button><button data-view="detail" class="${S.sdView==='detail'?'on':''}">Detailed</button></div>`;
 const saRow=(id,s)=>{const c=!s.noSpend&&s.survival>0;return `<div class="sab">${SA.filter(a=>s.sa[a]).map(a=>`<button data-sa="${a}" data-sc="${id}" ${c?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions</span>'}</div>`};
 const hlRow=(id,s)=>`<div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>`;
+function displayView(){
+  const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
+  const mt=[...MSTATS,['dmg','Damage']].filter(([k])=>m[k]).map(([k,l])=>`<span class="tg">${l} ${m[k]>0?'+':''}${m[k]}</span>`).join('');
+  const top=`<div class="dtop"><div><h2>${esc(m.name||'Monster')} · Lvl ${m.lvl}</h2><span class="k">${esc(S.set.name||'Settlement')} · survival limit ${S.set.limit}</span></div>
+    <div><span class="k">Round</span><span class="v">${m.round}</span></div><div><span class="k">Turn</span><span class="v" style="font-size:16px">${sv?'Survivors':'Monster'}</span></div>
+    <div><span class="k">AI deck</span><span class="v">${m.ai}</span></div><div><span class="k">Wounds</span><span class="v">${m.disc}</span></div><div><span class="k">Toughness</span><span class="v">${m.tough}</span></div>${mt}</div>`;
+  const card=(id,s)=>{const d=s.sd||{},canS=!s.noSpend&&s.survival>0,insane=s.insanity>=3,over=s.survival>S.set.limit;
+    const att=STATS.map(([k,l])=>{const t=d[k]||0;return `<div>${l.slice(0,3)}<b>${s[k]+t}</b>${t?`<i>${t>0?'+':''}${t} tkn</i>`:''}</div>`}).join('');
+    const hl=PARTS.map(([k,l,hasL])=>`<div>${l}<b>${s[k].a}</b>${hasL?`<span class="bx2${s[k].l?' on':''}">L</span>`:''}<span class="bx2 h${s[k].h?' on':''}">H</span></div>`).join('');
+    const ws=weapons(s);
+    const fa=s.fa.map((v,i)=>v?`<p><b>${esc(v)}</b>${((s.faT||[])[i]||cardOf('fa',v)?.d)?` <span class="mute">${esc((s.faT||[])[i]||cardOf('fa',v).d)}</span>`:''}</p>`:'').join('');
+    const dis=s.dis.filter(Boolean).map(v=>`<p><b>${esc(v)}</b>${cardOf('dis',v)?` <span class="mute">${esc(cardOf('dis',v).d)}</span>`:''}</p>`).join('');
+    const ab=(s.abil||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    return `<section class="dc${d.mv||d.ac?' act':''}"><h3>${esc(s.name||'Unnamed')}<small>XP ${s.xp}${s.wpType?' · '+esc(s.wpType)+' '+s.wp:''}</small></h3>
+    <div class="big2"><div class="${over?'warn':''}">Survival<b>${s.survival}</b>${over?'over limit':s.noSpend?'can’t spend':''}</div><div class="${insane?'warn':''}">Insanity<b>${s.insanity}</b>${insane?'insane':''}</div></div>
+    <div class="tokr"><span class="${d.mv?'on':''}">Move ${d.mv||0}</span><span class="${d.ac?'on':''}">Activation ${d.ac||0}</span></div>
+    <div class="sachips">${SA.map(a=>`<span class="${s.sa[a]&&canS?'':'off'}">${a}</span>`).join('')}</div>
+    <div class="att">${att}</div>
+    <div class="hlt">${hl}</div>
+    ${ws.length?`<div class="dsec"><h4>Weapons · speed · accuracy · strength</h4>${ws.map(g=>`<p><b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?` <span class="mute">${esc(g.rules)}</span>`:''}</p>`).join('')}</div>`:''}
+    ${(s.inj||[]).length?`<div class="dsec"><h4>Permanent injuries</h4>${s.inj.map(x=>`<span class="pill inj">${esc(x)}</span>`).join('')}</div>`:''}
+    ${fa?`<div class="dsec"><h4>Fighting arts${s.noFA?' — can’t use':''}</h4>${fa}</div>`:''}
+    ${dis?`<div class="dsec"><h4>Disorders</h4>${dis}</div>`:''}
+    ${ab.length?`<div class="dsec"><h4>Abilities &amp; impairments</h4>${ab.map(x=>`<p><b>${esc(x)}</b>${cardOf('ai',x)?` <span class="mute">${esc(cardOf('ai',x).d)}</span>`:''}</p>`).join('')}</div>`:''}
+    </section>`};
+  return `${vt()}${top}<div class="disp">${party.map(([id,s])=>card(id,s)).join('')||'<section class="sec"><p class="mute" style="margin:0">No hunting party yet. Switch on “Hunting” for up to four survivors.</p></section>'}</div>
+  <p class="mute" style="margin:10px 0 0">Made for a laptop or iPad on the table. Use “Phone controls” on phones to change things — this screen updates by itself${NET.role?'':' when the devices are connected with Play together'}.</p>`;
+}
 function tableView(){
   const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   return `${vt()}<section class="sec"><div class="row between"><div><h2 style="margin:0">${esc(m.name||'Monster')} <small>Lvl ${m.lvl}</small></h2><span class="mute">Round ${m.round} · ${sv?'Survivors’ turn':'Monster’s turn'}</span></div><button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>
@@ -715,6 +768,7 @@ function tableView(){
 }
 function showdown(){
   if(S.sdView==='table')return tableView();
+  if(S.sdView==='display')return displayView();
   const m=S.mon,party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   const sv=m.phase==='survivors';
   return `${vt()}<section class="sec"><div class="round"><div><h2 style="margin:0">Round ${m.round}</h2><span class="mute">${sv?'Survivors’ turn':'Monster’s turn'}</span></div>
@@ -965,6 +1019,8 @@ async function restore(text){
   }catch(e){render(true);xmsg('Restore didn’t finish — check your connection and try again.')}
 }
 
+let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.tab==='sd'&&S.sdView==='display')wake(true)});
 /* ---------- render ---------- */
 let needRender=false;
 function render(force){
@@ -1026,7 +1082,7 @@ $('#app').addEventListener('click',e=>{
   if(d.rm){e.preventDefault();return change(sc||'set',o=>{o[d.rm]=o[d.rm]||[];o[d.rm].splice(+d.i,1)})}
   if(d.lv){S.listView=d.lv;try{localStorage.setItem('kdm-list',d.lv)}catch(e){}return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
-  if(d.view){S.sdView=d.view;try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
+  if(d.view){S.sdView=d.view;wake(d.view==='display');try{localStorage.setItem('kdm-view',d.view)}catch(e){}return render(true)}
   if(d.open){S.open=d.open;S.confirmDel=false;S.injMsg='';S.faScan=null;S.armMsg='';render(true);scrollTo(0,0);return}
   if(b.id==='back'){S.open=null;render(true);scrollTo(0,0);return}
   if(b.id==='newSurv'){const id=uid();S.surv[id]=defSurv();S.open=id;save(id);render(true);scrollTo(0,0);setTimeout(()=>$('[data-k="name"]')?.focus(),50);return}
