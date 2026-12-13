@@ -273,7 +273,7 @@ const UND=[['analyze','Analyze','Look at top AI card and return it to the top of
 
 const defSet=()=>({name:'',limit:1,limitX:0,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
 const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
-const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'survivors',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
+const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'monster',first:'monster',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
 const SDTOK=[['acc','Acc'],['str','Str'],['eva','Eva'],['luck','Luck'],['spd','Spd'],['mov','Mov']];
 const AFF=['','red','green','blue'],SIDES=['Top','Right','Bottom','Left'];
@@ -730,11 +730,13 @@ const REF=`<p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation
 const vt=()=>`<div class="vt vt3"><button data-view="table" class="${S.sdView==='table'?'on':''}">Phone controls</button><button data-view="display" class="${S.sdView==='display'?'on':''}">Table display</button><button data-view="detail" class="${S.sdView==='detail'?'on':''}">Detailed</button></div>`;
 const saRow=(id,s)=>{const c=!s.noSpend&&s.survival>0;return `<div class="sab">${saAll().filter(a=>hasSA(s,a)).map(a=>`<button data-sa="${a}" data-sc="${id}" ${c?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions</span>'}</div>`};
 const hlRow=(id,s)=>`<div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>`;
+const firstPick=()=>{const f=S.mon.first||'monster';return `<div class="row" style="margin-top:10px;gap:6px"><span class="mute">Who goes first:</span><button class="chip${f==='monster'?' on':''}" data-first="monster">Monster</button><button class="chip${f==='survivors'?' on':''}" data-first="survivors">Survivors ambush</button></div>`};
+const turnLabel=m=>`Round ${m.round} · ${m.phase==='survivors'?'Survivors’ turn':'Monster’s turn'}${m.round===1&&(m.first||'monster')==='survivors'?' · ambush':''}`;
 function displayView(){
   const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   const mt=[...MSTATS,['dmg','Damage']].filter(([k])=>m[k]).map(([k,l])=>`<span class="tg">${l} ${m[k]>0?'+':''}${m[k]}</span>`).join('');
   const top=`<div class="dtop"><div><h2>${esc(m.name||'Monster')} · Lvl ${m.lvl}</h2><span class="k">${esc(S.set.name||'Settlement')} · survival limit ${lim()}</span></div>
-    <div><span class="k">Round</span><span class="v">${m.round}</span></div><div><span class="k">Turn</span><span class="v" style="font-size:16px">${sv?'Survivors':'Monster'}</span></div>
+    <div><span class="k">Round</span><span class="v">${m.round}</span></div><div><span class="k">Turn</span><span class="v" style="font-size:16px">${sv?'Survivors':'Monster'}</span></div>${m.round===1&&(m.first||'monster')==='survivors'?'<span class="tg">Survivors ambush</span>':''}
     <div><span class="k">AI deck</span><span class="v">${m.ai}</span></div><div><span class="k">Wounds</span><span class="v">${m.disc}</span></div><div><span class="k">Toughness</span><span class="v">${m.tough}</span></div>${mt}</div>`;
   const card=(id,s)=>{const d=s.sd||{},canS=!s.noSpend&&s.survival>0,insane=s.insanity>=3,over=s.survival>lim();
     const att=STATS.map(([k,l])=>{const t=d[k]||0;return `<div>${l.slice(0,3)}<b>${s[k]+t}</b>${t?`<i>${t>0?'+':''}${t} tkn</i>`:''}</div>`}).join('');
@@ -760,7 +762,7 @@ function displayView(){
 }
 function tableView(){
   const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
-  return `${vt()}<section class="sec"><div class="row between"><div><h2 style="margin:0">${esc(m.name||'Monster')} <small>Lvl ${m.lvl}</small></h2><span class="mute">Round ${m.round} · ${sv?'Survivors’ turn':'Monster’s turn'}</span></div><button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>
+  return `${vt()}<section class="sec"><div class="row between"><div><h2 style="margin:0">${esc(m.name||'Monster')} <small>Lvl ${m.lvl}</small></h2><span class="mute">${turnLabel(m)}</span></div><button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>${firstPick()}<button class="back" id="newShow" style="margin-top:4px">${S.confirmDel==='show'?'Tap again: reset round, tokens and monster counts':'New showdown'}</button>
   <div class="mrow">${[['ai','AI deck'],['disc','Wounds'],['tough','Toughness']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div>
   <details><summary>Monster tokens</summary><div class="mrow">${[...MSTATS,['dmg','Damage']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div></details></section>
   <div class="party">${party.map(([id,s])=>{const d=s.sd,t=k=>{const v=d[k]||0;return v?`<span class="eff">${v>0?'+':''}${v}</span>`:''};
@@ -778,7 +780,7 @@ function showdown(){
   const sv=m.phase==='survivors';
   return `${vt()}<section class="sec"><div class="round"><div><h2 style="margin:0">Round ${m.round}</h2><span class="mute">${sv?'Survivors’ turn':'Monster’s turn'}</span></div>
     <button class="big" id="nextTurn">${sv?'End survivors’ turn':'Start survivors’ turn'}</button></div>
-    <p class="mute" style="margin:10px 0 0">Starting the survivors’ turn gives every hunter 1 move and 1 activation. Ending it clears unspent tokens.</p></section>
+    ${firstPick()}<p class="mute" style="margin:10px 0 0">Starting the survivors’ turn gives every hunter 1 move and 1 activation. Ending it clears unspent tokens.</p></section>
 
   <section class="sec"><h2>${esc(m.name||'Monster')} <small>Level ${m.lvl}</small></h2>
     ${inp('mon','name',m.name,'Monster name')}
@@ -1084,15 +1086,16 @@ $('#app').addEventListener('click',e=>{
   if(d.spend)return change(sc,o=>{o.sd[d.spend]=Math.max(0,(o.sd[d.spend]||0)-1)});
   if(d.act)return change(sc,o=>{if(d.act==='start'){o.sd.mv=1;o.sd.ac=1}else{o.sd.mv=0;o.sd.ac=0}});
   if(d.sa)return change(sc,o=>{if(o.noSpend||o.survival<1)return;o.survival--;if(d.sa==='Dash')o.sd.mv=(o.sd.mv||0)+1;if(d.sa==='Surge')o.sd.ac=(o.sd.ac||0)+1});
+  if(d.first){const v=d.first;S.mon.first=v;if(S.mon.round===1){S.mon.phase=v;for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=v==='survivors'?1:0;s.sd.ac=v==='survivors'?1:0;save(id)}}save('mon');return render(true)}
   if(b.id==='nextTurn'){
     const toSurv=S.mon.phase!=='survivors';
     for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd.mv=toSurv?1:0;s.sd.ac=toSurv?1:0;save(id)}
-    S.mon.phase=toSurv?'survivors':'monster';if(toSurv)S.mon.round++;save('mon');return render(true);
+    S.mon.phase=toSurv?'survivors':'monster';if(S.mon.phase===(S.mon.first||'monster'))S.mon.round++;save('mon');return render(true);
   }
   if(b.id==='newShow'){
     if(S.confirmDel!=='show'){S.confirmDel='show';return render(true)}
-    S.confirmDel=false;S.mon.round=1;S.mon.phase='survivors';S.mon.disc=0;for(const [k] of MSTATS)S.mon[k]=0;S.mon.dmg=0;save('mon');
-    for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd={mv:1,ac:1,acc:0,str:0,eva:0,luck:0,spd:0,mov:0};save(id)}
+    S.confirmDel=false;const sf=(S.mon.first||'monster')==='survivors';S.mon.round=1;S.mon.phase=sf?'survivors':'monster';S.mon.disc=0;for(const [k] of MSTATS)S.mon[k]=0;S.mon.dmg=0;save('mon');
+    for(const [id,s] of Object.entries(S.surv))if(s.hunt&&!s.dead){s.sd={mv:sf?1:0,ac:sf?1:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0};save(id)}
     return render(true);
   }
   if(d.pick)return change(sc,o=>setP(o,d.pick,getP(o,d.pick)===d.v?'':d.v));
