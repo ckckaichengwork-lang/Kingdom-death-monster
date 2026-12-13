@@ -249,7 +249,7 @@ pre.raw{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;bo
 @media(min-width:960px){.disp{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <nav class="tabs"><button id="t-surv" class="on">Survivors</button><button id="t-sd">Showdown</button><button id="t-set">Settlement</button></nav>
-<div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist></div>
+<div hidden><datalist id="dlGear"></datalist><datalist id="dlFA"></datalist><datalist id="dlDis"></datalist><datalist id="dlAI"></datalist><datalist id="dlInn"></datalist></div>
 <div id="modal"><div class="pane" id="mpane"></div></div>
 
 <script>
@@ -271,7 +271,7 @@ const PARTS=[['head','Head',false],['arms','Arms',true],['body','Body',true],['w
 const COUR=[['stalwart','Stalwart',"Can't be knocked down by brain trauma or intimidate."],['prepared','Prepared','Add Hunt XP to your roll when determining a straggler.'],['matchmaker','Matchmaker','Spend 1 endeavor to trigger Intimacy story event.']];
 const UND=[['analyze','Analyze','Look at top AI card and return it to the top of the deck.'],['explore','Explore','Add +2 to your investigate roll results.'],['tinker','Tinker','+1 endeavor when a returning survivor.']];
 
-const defSet=()=>({name:'',limit:1,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
+const defSet=()=>({name:'',limit:1,limitX:0,deaths:0,years:{},notes:{},ms:{},innov:['Language'],locs:{'Lantern Hoard':true},customLocs:[],quarries:{'White Lion':true},customQ:[],princ:{},storage:''});
 const defSurv=()=>({name:'',sex:'',xp:0,survival:0,noSpend:false,sa:{Dodge:true},wpType:'',wp:0,mov:5,acc:0,str:0,eva:0,luck:0,spd:0,insanity:0,brain:false,courage:0,und:0,cAb:'',uAb:'',head:{a:0,h:false},arms:{a:0,l:false,h:false},body:{a:0,l:false,h:false},waist:{a:0,l:false,h:false},legs:{a:0,l:false,h:false},fa:['','',''],noFA:false,dis:['','',''],abil:'',skip:false,opl:'',reroll:false,inj:[],faT:['','',''],dead:false,hunt:false,created:Date.now(),gear:Array.from({length:9},()=>({n:'',note:'',aff:['','','','']})),sd:{mv:0,ac:0,acc:0,str:0,eva:0,luck:0,spd:0,mov:0}});
 const defMon=()=>({name:'White Lion',lvl:1,round:1,phase:'survivors',ai:0,disc:0,tough:8,mov:0,acc:0,str:0,eva:0,luck:0,spd:0,dmg:0,notes:''});
 const MSTATS=[['mov','Move'],['acc','Accuracy'],['str','Strength'],['eva','Evasion'],['luck','Luck'],['spd','Speed']];
@@ -361,7 +361,7 @@ function sheet(){
 
   <section class="sec"><h2>Survival</h2>
     <div class="row between">${stepper(sc,'survival',s.survival)}${tog(sc,'noSpend',s.noSpend,'Cannot spend survival')}</div>
-    <div class="chips" style="margin-top:12px">${SA.map(a=>`<button class="chip gold${s.sa[a]?' on':''}" data-tog="sa.${a}" data-sc="${sc}">${a}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:12px">${saAll().map(a=>`<button class="chip gold${hasSA(s,a)?' on':''}" data-satog="${a}" data-sc="${sc}">${a}</button>`).join('')}</div>${setSA().size?`<p class="mute" style="margin:6px 0 0">From innovations: ${[...setSA()].map(([a,n])=>`${a} (${esc(n)})`).join(', ')}. Tap to switch one off for this survivor.</p>`:''}
   </section>
 
   <section class="sec"><h2>Attributes</h2>
@@ -572,16 +572,21 @@ function parseCard(text){
 }
 
 /* ---------- card list (from KDM Manager's open data) ---------- */
-let CARDS=null;const CIX={gear:new Map(),fa:new Map(),dis:new Map(),ai:new Map()};
+let CARDS=null;const CIX={gear:new Map(),fa:new Map(),dis:new Map(),ai:new Map(),inn:new Map()};
 const ckey=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
-function indexCards(d){CARDS=d;for(const k of ['gear','fa','dis','ai']){CIX[k].clear();for(const c of d[k]||[])CIX[k].set(ckey(c.n),c)}
+function indexCards(d){CARDS=d;for(const k of ['gear','fa','dis','ai','inn']){CIX[k].clear();for(const c of d[k]||[])CIX[k].set(ckey(c.n),c)}
   const fill=(id,arr)=>{const el=document.getElementById(id);if(el)el.innerHTML=arr.map(c=>`<option value="${esc(c.n)}"></option>`).join('')};
-  fill('dlGear',d.gear);fill('dlFA',d.fa);fill('dlDis',d.dis);fill('dlAI',d.ai);render();}
+  fill('dlGear',d.gear);fill('dlFA',d.fa);fill('dlDis',d.dis);fill('dlAI',d.ai);fill('dlInn',(d.inn||[]).filter(c=>!PRINC.some(p=>p[2]===c.n||p[3]===c.n)));render();}
 async function loadCards(){
   try{const r=await fetch('cards.json');if(r.ok){indexCards(await r.json());return}}catch(e){}
   const el=document.getElementById('cardsData');if(el){try{indexCards(JSON.parse(el.textContent))}catch(e){}}
 }
 const card=(k,n)=>CIX[k].get(ckey(n));const cardOf=card;
+function limitParts(){const p=[];for(const n of S.set.innov||[]){const c=CIX.inn&&CIX.inn.get(ckey(n));if(c&&c.sl)p.push([c.n,c.sl])}for(const [k] of PRINC){const v=S.set.princ[k];const c=v&&CIX.inn&&CIX.inn.get(ckey(v));if(c&&c.sl)p.push([c.n,c.sl])}const x=+S.set.limitX||0;if(x)p.push(['Other',x]);return p}
+const lim=()=>1+limitParts().reduce((a,[,v])=>a+v,0);
+function setSA(){const m=new Map();for(const n of S.set.innov||[]){const c=CIX.inn&&CIX.inn.get(ckey(n));if(c&&c.sa&&!m.has(c.sa))m.set(c.sa,c.n)}return m}
+const saAll=()=>[...new Set([...SA,...setSA().keys()])];
+const hasSA=(s,a)=>!(s.saOff||{})[a]&&(!!s.sa[a]||setSA().has(a));
 function bestName(lines,names){let best={s:0,n:'',i:-1};lines.slice(0,12).forEach((l,i)=>{for(const c of [l,lines[i+1]?l+' '+lines[i+1]:''].filter(Boolean)){const a=norm(c);if(a.length<3)continue;for(const g of names){const b=norm(g);if(Math.abs(a.length-b.length)>6)continue;const sc=1-lev(a,b)/Math.max(a.length,b.length);if(sc>best.s)best={s:sc,n:g,i}}}});return best}
 function rulesFrom(c){if(c.rules)return c.rules;const out=[];for(const m of (c.d||'').matchAll(/(^|\n)([A-Z][A-Za-z -]{2,20}?)(?: (\d+))?:/g)){const k=Object.keys(GLOSS).find(x=>norm(x)===norm(m[2]));if(k)out.push(k+(m[3]?' '+m[3]:''))}return out.join(', ')}
 function applyGear(g,c){g.n=c.n;g.t=c.t||'';g.kw=c.kw||'';g.spd=c.spd||'';g.acc=c.acc||'';g.str=c.str||'';g.arm=c.arm||'';g.loc=c.loc?[...c.loc]:[];g.rules=rulesFrom(c);g.note=c.d||'';if(c.aff)g.aff=[...c.aff];g.cat=c.x||'';if(g.t==='armor')S.armDirty=true}
@@ -723,15 +728,15 @@ const REF=`<p>At the start of your act, gain <b>+1 move</b> and <b>+1 activation
     <p><b>Dodge:</b> avoid the damage from a hit. <b>Dash:</b> gain +1 move and use it at once. <b>Surge:</b> gain +1 activation and use it at once. <b>Encourage:</b> call out to a fellow survivor; they stand if knocked down.</p>
     <p><b>Fist &amp; Tooth</b> (unarmed, melee): speed 2 · accuracy 8+ · strength 0. <b>Deadly:</b> +1 luck when you attack with it.</p>`;
 const vt=()=>`<div class="vt vt3"><button data-view="table" class="${S.sdView==='table'?'on':''}">Phone controls</button><button data-view="display" class="${S.sdView==='display'?'on':''}">Table display</button><button data-view="detail" class="${S.sdView==='detail'?'on':''}">Detailed</button></div>`;
-const saRow=(id,s)=>{const c=!s.noSpend&&s.survival>0;return `<div class="sab">${SA.filter(a=>s.sa[a]).map(a=>`<button data-sa="${a}" data-sc="${id}" ${c?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions</span>'}</div>`};
+const saRow=(id,s)=>{const c=!s.noSpend&&s.survival>0;return `<div class="sab">${saAll().filter(a=>hasSA(s,a)).map(a=>`<button data-sa="${a}" data-sc="${id}" ${c?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions</span>'}</div>`};
 const hlRow=(id,s)=>`<div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>`;
 function displayView(){
   const m=S.mon,sv=m.phase==='survivors',party=Object.entries(S.surv).filter(([,s])=>s.hunt&&!s.dead).sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   const mt=[...MSTATS,['dmg','Damage']].filter(([k])=>m[k]).map(([k,l])=>`<span class="tg">${l} ${m[k]>0?'+':''}${m[k]}</span>`).join('');
-  const top=`<div class="dtop"><div><h2>${esc(m.name||'Monster')} · Lvl ${m.lvl}</h2><span class="k">${esc(S.set.name||'Settlement')} · survival limit ${S.set.limit}</span></div>
+  const top=`<div class="dtop"><div><h2>${esc(m.name||'Monster')} · Lvl ${m.lvl}</h2><span class="k">${esc(S.set.name||'Settlement')} · survival limit ${lim()}</span></div>
     <div><span class="k">Round</span><span class="v">${m.round}</span></div><div><span class="k">Turn</span><span class="v" style="font-size:16px">${sv?'Survivors':'Monster'}</span></div>
     <div><span class="k">AI deck</span><span class="v">${m.ai}</span></div><div><span class="k">Wounds</span><span class="v">${m.disc}</span></div><div><span class="k">Toughness</span><span class="v">${m.tough}</span></div>${mt}</div>`;
-  const card=(id,s)=>{const d=s.sd||{},canS=!s.noSpend&&s.survival>0,insane=s.insanity>=3,over=s.survival>S.set.limit;
+  const card=(id,s)=>{const d=s.sd||{},canS=!s.noSpend&&s.survival>0,insane=s.insanity>=3,over=s.survival>lim();
     const att=STATS.map(([k,l])=>{const t=d[k]||0;return `<div>${l.slice(0,3)}<b>${s[k]+t}</b>${t?`<i>${t>0?'+':''}${t} tkn</i>`:''}</div>`}).join('');
     const hl=PARTS.map(([k,l,hasL])=>`<div>${l}<b>${s[k].a}</b>${hasL?`<span class="bx2${s[k].l?' on':''}">L</span>`:''}<span class="bx2 h${s[k].h?' on':''}">H</span></div>`).join('');
     const ws=weapons(s);
@@ -741,7 +746,7 @@ function displayView(){
     return `<section class="dc${d.mv||d.ac?' act':''}"><h3>${esc(s.name||'Unnamed')}<small>XP ${s.xp}${s.wpType?' · '+esc(s.wpType)+' '+s.wp:''}</small></h3>
     <div class="big2"><div class="${over?'warn':''}">Survival<b>${s.survival}</b>${over?'over limit':s.noSpend?'can’t spend':''}</div><div class="${insane?'warn':''}">Insanity<b>${s.insanity}</b>${insane?'insane':''}</div></div>
     <div class="tokr"><span class="${d.mv?'on':''}">Move ${d.mv||0}</span><span class="${d.ac?'on':''}">Activation ${d.ac||0}</span></div>
-    <div class="sachips">${SA.map(a=>`<span class="${s.sa[a]&&canS?'':'off'}">${a}</span>`).join('')}</div>
+    <div class="sachips">${saAll().map(a=>`<span class="${hasSA(s,a)&&canS?'':'off'}">${a}</span>`).join('')}</div>
     <div class="att">${att}</div>
     <div class="hlt">${hl}</div>
     ${ws.length?`<div class="dsec"><h4>Weapons · speed · accuracy · strength</h4>${ws.map(g=>`<p><b>${esc(g.n)}</b> ${esc(gstat(g))}${g.rules?` <span class="mute">${esc(g.rules)}</span>`:''}</p>`).join('')}</div>`:''}
@@ -759,7 +764,7 @@ function tableView(){
   <div class="mrow">${[['ai','AI deck'],['disc','Wounds'],['tough','Toughness']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div>
   <details><summary>Monster tokens</summary><div class="mrow">${[...MSTATS,['dmg','Damage']].map(([k,l])=>`<div class="stat">${stepper('mon',k,m[k])}${l}</div>`).join('')}</div></details></section>
   <div class="party">${party.map(([id,s])=>{const d=s.sd,t=k=>{const v=d[k]||0;return v?`<span class="eff">${v>0?'+':''}${v}</span>`:''};
-    return `<section class="tc${d.mv||d.ac?' act':''}"><div class="row between"><h3>${esc(s.name||'Unnamed survivor')}</h3><span class="mute">${s.insanity>=3?'<span class="insane">Insane</span> ':''}${s.survival>S.set.limit?'<span class="insane">Over limit</span> ':''}XP ${s.xp}</span></div>
+    return `<section class="tc${d.mv||d.ac?' act':''}"><div class="row between"><h3>${esc(s.name||'Unnamed survivor')}</h3><span class="mute">${s.insanity>=3?'<span class="insane">Insane</span> ':''}${s.survival>lim()?'<span class="insane">Over limit</span> ':''}XP ${s.xp}</span></div>
     <div class="tcs"><div class="stat">${stepper(id,'survival',s.survival)}Survival</div><div class="stat">${stepper(id,'insanity',s.insanity)}Insanity</div></div>
     <div class="tct"><button class="${d.mv?'has':''}" data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Move<b>${d.mv}</b></button><button class="${d.ac?'has':''}" data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Act<b>${d.ac}</b></button><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
     ${saRow(id,s)}${hlRow(id,s)}
@@ -795,13 +800,13 @@ function showdown(){
     const eff=k=>{const t=d[k]||0;return t?` <span class="eff">${t>0?'+':''}${t}</span>`:''};
     return `<section class="sec sdc"><h2>${esc(s.name||'Unnamed survivor')} ${s.insanity>=3?'<span class="insane">Insane</span>':''}<small>XP ${s.xp}</small></h2>
     <div class="row between"><div class="row"><span class="mute">Survival</span>${stepper(id,'survival',s.survival)}</div><div class="row"><span class="mute">Insanity</span>${stepper(id,'insanity',s.insanity)}</div></div>
-    <p class="mute" style="margin:6px 0 0">Survival limit ${S.set.limit}${s.survival>S.set.limit?' — <b style="color:var(--red)">over limit</b>':''}${s.noSpend?' · cannot spend survival':''}</p>
+    <p class="mute" style="margin:6px 0 0">Survival limit ${lim()}${s.survival>lim()?' — <b style="color:var(--red)">over limit</b>':''}${s.noSpend?' · cannot spend survival':''}</p>
     <div class="tok">
       <div class="tk${d.mv?' has':''}">Move<b>${d.mv}</b><button data-spend="mv" data-sc="${id}" ${d.mv?'':'disabled'}>Spend · move up to ${s.mov+(d.mov||0)}</button></div>
       <div class="tk${d.ac?' has':''}">Activation<b>${d.ac}</b><button data-spend="ac" data-sc="${id}" ${d.ac?'':'disabled'}>Spend · attack / use</button></div>
     </div>
     <div class="actbar"><button class="go" data-act="start" data-sc="${id}">Start act</button><button data-act="end" data-sc="${id}">End act</button></div>
-    <div class="sab">${SA.filter(a=>s.sa[a]).map(a=>`<button data-sa="${a}" data-sc="${id}" ${canSpend?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions unlocked</span>'}</div>
+    <div class="sab">${saAll().filter(a=>hasSA(s,a)).map(a=>`<button data-sa="${a}" data-sc="${id}" ${canSpend?'':'disabled'}>${a}</button>`).join('')||'<span class="mute">No survival actions unlocked</span>'}</div>
     <div class="hl">${PARTS.map(([k,l,hasL])=>`<div>${l}<div class="av">${s[k].a}</div>${hasL?`<button class="lh${s[k].l?' on':''}" data-tog="${k}.l" data-sc="${id}">L</button>`:'<div class="lhph"></div>'}<button class="lh h${s[k].h?' on':''}" data-tog="${k}.h" data-sc="${id}" style="margin-top:4px">H</button></div>`).join('')}</div>
     <details><summary>Stats &amp; tokens</summary>
       <p class="mute" style="margin:0">Base ${STATS.map(([k,l])=>`${l.slice(0,3)} <b style="color:var(--ink)">${s[k]}</b>${eff(k==='mov'?'mov':k)}`).join(' · ')}</p>
@@ -833,11 +838,12 @@ function settlement(){
     ${inp(sc,'name',t.name,'Settlement name')}
     <p class="mute" style="margin:6px 0 12px">When the settlement is named for the first time, returning survivors gain +1 survival.</p>
     <div class="stats">
-      <div class="stat">${stepper(sc,'limit',t.limit)}Survival limit</div>
+      <div class="stat"><div class="step" style="justify-content:center;height:46px"><output>${lim()}</output></div>Survival limit</div>
       <div class="stat">${stepper(sc,'deaths',t.deaths)}Death count</div>
       <div class="stat"><div class="step" style="justify-content:center;height:46px"><output>${alive}</output></div>Population</div>
     </div>
-    <p class="mute" style="margin:10px 0 0">Population counts living survivors. Lantern year ${now||'36 done'}.</p>
+    <p class="mute" style="margin:10px 0 0">Survival limit: 1 base${limitParts().map(([n,v])=>` + ${esc(n)} ${v>0?'+':''}${v}`).join('')}. Population counts living survivors. Lantern year ${now||'36 done'}.</p>
+    <div class="row" style="margin-top:8px"><span class="mute">Other survival limit changes</span>${stepper(sc,'limitX',+t.limitX||0)}</div>
   </section>
 
   <section class="sec"><h2>Timeline <small>every year: settlement event</small></h2>
@@ -854,7 +860,8 @@ function settlement(){
 
   <section class="sec"><h2>Innovations <small>${t.innov.length}</small></h2>
     <div class="chips">${t.innov.map((v,i)=>`<span class="tag2">${esc(v)}<button data-rm="innov" data-i="${i}" aria-label="Remove">×</button></span>`).join('')}</div>
-    <form class="row" data-add="innov" style="margin-top:10px;flex-wrap:nowrap"><input placeholder="Add innovation or weapon mastery"><button class="big">Add</button></form>
+    <form class="row" data-add="innov" style="margin-top:10px;flex-wrap:nowrap"><input list="dlInn" placeholder="Add innovation or weapon mastery"><button class="big">Add</button></form>
+    ${t.innov.map(n=>CIX.inn.get(ckey(n))).filter(c=>c&&(c.sl||c.sa||c.d)).map(c=>`<p class="fal" style="margin-top:6px"><b>${esc(c.n)}:</b> <span class="mute">${[c.sl?`+${c.sl} survival limit`:'',c.sa?`all survivors can ${c.sa}`:'',c.d||''].filter(Boolean).map(esc).join(' · ')}</span></p>`).join('')}
   </section>
 
   <section class="sec"><h2>Settlement locations</h2>
@@ -985,7 +992,7 @@ function printable(){
   <p><b>Hunt XP</b> ${bx(16,s.xp,[2,6,10,15,16])} ${s.xp}/16</p>
   <table><tr><th>Survival</th><th>Movement</th><th>Accuracy</th><th>Strength</th><th>Evasion</th><th>Luck</th><th>Speed</th><th>Insanity</th></tr>
   <tr><td>${s.survival}${s.noSpend?' (locked)':''}</td><td>${s.mov}</td><td>${s.acc}</td><td>${s.str}</td><td>${s.eva}</td><td>${s.luck}</td><td>${s.spd}</td><td>${s.insanity}${s.brain?' · brain L':''}</td></tr></table>
-  <p><b>Survival actions:</b> ${SA.filter(a=>s.sa[a]).join(', ')||'—'}</p>
+  <p><b>Survival actions:</b> ${saAll().filter(a=>hasSA(s,a)).join(', ')||'—'}</p>
   <table><tr><th>Location</th><th>Armor</th><th>Light</th><th>Heavy</th></tr>${PARTS.map(([k,l,h])=>`<tr><td>${l}</td><td>${s[k].a}</td><td>${h?yn(s[k].l):''}</td><td>${yn(s[k].h)}</td></tr>`).join('')}</table>
   <p><b>Weapon proficiency:</b> ${e(s.wpType||'—')} ${bx(9,s.wp,[3,9])}</p>
   <p><b>Courage</b> ${bx(9,s.courage,[3,9])} ${e((COUR.find(c=>c[0]===s.cAb)||[,''])[1])} &nbsp; <b>Understanding</b> ${bx(9,s.und,[3,9])} ${e((UND.find(c=>c[0]===s.uAb)||[,''])[1])}</p>
@@ -1071,6 +1078,7 @@ $('#app').addEventListener('click',e=>{
   if(d.tog)return change(sc,o=>setP(o,d.tog,!getP(o,d.tog)));
   if(d.set)return change(sc,o=>{const v=/^\d+$/.test(d.v)?+d.v:d.v;setP(o,d.set,getP(o,d.set)===v&&typeof v==='string'?'':v)});
   if(d.armgear!=null){const o=S.surv[sc];if(o&&applyArmor(o)){save(sc);S.armMsg='Armor reset to your gear grid.'}return render(true)}
+  if(d.satog){return change(sc,o=>{const a=d.satog;o.saOff=o.saOff||{};if(hasSA(o,a)){o.sa[a]=false;o.saOff[a]=true}else{o.sa[a]=true;o.saOff[a]=false}})}
   if(d.faclr!=null)return change(sc,o=>{o.fa[+d.faclr]='';o.faT=o.faT||['','',''];o.faT[+d.faclr]=''});
   if(d.gear!=null){S.gearI=+d.gear;return gearModal()}
   if(d.spend)return change(sc,o=>{o.sd[d.spend]=Math.max(0,(o.sd[d.spend]||0)-1)});
@@ -1118,13 +1126,13 @@ $('#app').addEventListener('change',e=>{
   if(/^fa\.\d$/.test(k)){const o=S.surv[el.dataset.sc],i=+k.slice(3),c=card('fa',el.value);if(o&&c){o.fa[i]=c.n;o.faT=o.faT||['','',''];if(!o.faT[i])o.faT[i]=c.d;save(el.dataset.sc);render(true)}return}
   if(/^dis\.\d$/.test(k)||k==='abil'){const o=S.surv[el.dataset.sc],c=k!=='abil'&&card('dis',el.value);if(o&&c){o.dis[+k.slice(4)]=c.n;save(el.dataset.sc)}render(true);return}if(!el.classList.contains('injPick')||!el.value)return;
   const r=INJMAP[el.value.toLowerCase()],sc=el.dataset.sc;if(!r)return;
-  change(sc,o=>{o.inj=o.inj||[];o.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)+v;const f=r[4]||{};if(f.noSpend)o.noSpend=true;if(f.noFA)o.noFA=true;if(f.sa)o.sa[f.sa]=false;
+  change(sc,o=>{o.inj=o.inj||[];o.inj.push(r[0]);for(const [k,v] of Object.entries(r[3]))o[k]=(+o[k]||0)+v;const f=r[4]||{};if(f.noSpend)o.noSpend=true;if(f.noFA)o.noFA=true;if(f.sa){o.sa[f.sa]=false;o.saOff=o.saOff||{};o.saOff[f.sa]=true}
     S.injMsg=Object.keys(r[3]).length?`Added ${r[0]} and applied ${effTxt(r[3])}.${r[4]?' Also: '+r[2].split(';').slice(1).join(';').trim():''}`.replace(/ Also: $/,''):`Added ${r[0]}: ${r[2]}.`});
 });
 $('#app').addEventListener('submit',e=>{
   if(e.target.id==='netJoinF'){e.preventDefault();joinGame($('#netCode').value);return}
   e.preventDefault();const f=e.target,i=f.querySelector('input'),v=i.value.trim();if(!v)return;
-  i.value='';change(f.dataset.sc||'set',o=>{o[f.dataset.add]=o[f.dataset.add]||[];o[f.dataset.add].push(v)});
+  i.value='';const ci=f.dataset.add==='innov'&&CIX.inn.get(ckey(v));change(f.dataset.sc||'set',o=>{o[f.dataset.add]=o[f.dataset.add]||[];o[f.dataset.add].push(ci?ci.n:v)});
 });
 $('#t-surv').onclick=()=>{S.tab='surv';render(true);scrollTo(0,0)};
 $('#t-set').onclick=()=>{S.tab='set';render(true);scrollTo(0,0)};
